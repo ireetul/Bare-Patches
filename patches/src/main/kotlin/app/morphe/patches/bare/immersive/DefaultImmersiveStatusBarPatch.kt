@@ -51,6 +51,7 @@ val defaultImmersiveStatusBarPatch = patch(
             ?: throw PatchException("onWindowFocusChanged(Z)V has no implementation.")
 
         var flagField: FieldReference? = null
+        var applyMethodRef: MethodReference? = null
         var applyCallIndex = -1
 
         for (i in focusInstructions.indices) {
@@ -68,6 +69,7 @@ val defaultImmersiveStatusBarPatch = patch(
                     ref.parameterTypes == listOf(chromeActivityType)
                 ) {
                     flagField = candidateField
+                    applyMethodRef = ref
                     applyCallIndex = j
                     break
                 }
@@ -77,6 +79,8 @@ val defaultImmersiveStatusBarPatch = patch(
 
         val immersiveFlag = flagField
             ?: throw PatchException("Immersive flag reference not found in onWindowFocusChanged.")
+        val immersiveApplyRef = applyMethodRef
+            ?: throw PatchException("Immersive apply method reference not found in onWindowFocusChanged.")
 
         // 3. Patch Ln61;-><clinit>()V to initialize Ln61;->a = true.
         val immersiveClass = mutableClassDefBy(immersiveFlag.definingClass)
@@ -88,6 +92,48 @@ val defaultImmersiveStatusBarPatch = patch(
             """
                 const/4 v0, 0x1
                 sput-boolean v0, ${immersiveFlag.toSmali()}
+            """.trimIndent(),
+        )
+
+        // 3b. Inject requestApplyInsets() inside Ln61.a(Liy2;)V before the hide-branch GOTO
+        //     to clear stale Recents top insets without being skipped by :goto_5a.
+        val applyMethod = immersiveClass.methods.firstOrNull {
+            it.name == immersiveApplyRef.name &&
+                it.returnType == immersiveApplyRef.returnType &&
+                it.parameterTypes == immersiveApplyRef.parameterTypes
+        } ?: throw PatchException("Immersive apply method ${immersiveApplyRef.toSmali()} not found.")
+
+        val applyInsns = applyMethod.implementation?.instructions
+            ?: throw PatchException("${immersiveApplyRef.toSmali()} has no implementation.")
+
+        val weakHashMapGetIndex = applyInsns.indexOfFirst { insn ->
+            if (insn.opcode != Opcode.INVOKE_VIRTUAL) return@indexOfFirst false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference
+                ?: return@indexOfFirst false
+            ref.definingClass == "Ljava/util/WeakHashMap;" &&
+                ref.name == "get" &&
+                ref.parameterTypes == listOf("Ljava/lang/Object;")
+        }
+        if (weakHashMapGetIndex < 0) {
+            throw PatchException("WeakHashMap.get not found in ${immersiveApplyRef.toSmali()}.")
+        }
+
+        val hideBranchGotoIndex = (weakHashMapGetIndex - 1 downTo 0).firstOrNull { idx ->
+            applyInsns[idx].opcode == Opcode.GOTO
+        } ?: throw PatchException("Immersive hide-branch GOTO not found in ${immersiveApplyRef.toSmali()}.")
+
+        applyMethod.addInstructions(
+            hideBranchGotoIndex,
+            """
+                invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v1
+                if-eqz v1, :skip_reapply_insets
+                invoke-virtual { v1 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v1
+                if-eqz v1, :skip_reapply_insets
+                invoke-virtual { v1 }, Landroid/view/View;->requestApplyInsets()V
+                :skip_reapply_insets
+                nop
             """.trimIndent(),
         )
 
