@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.0...v1.0.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* remove duplicate code in ChangeAppIconPatch.kt ([4a06fe4](https://github.com/ireetul/Bare-Patches/commit/4a06fe40f24a5e0401d8b9297c70fc6d7d82be4d))
+
 ## 1.0.0 (2026-12-16)
 
 ### ✨ New Features
