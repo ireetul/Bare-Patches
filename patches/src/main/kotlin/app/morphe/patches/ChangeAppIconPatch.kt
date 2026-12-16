@@ -1,4 +1,5 @@
-/* Licensed under the GNU General Public License v3.0.
+/*
+ * Licensed under the GNU General Public License v3.0.
  */
 
 package app.morphe.patches
@@ -20,6 +21,7 @@ private const val ACTION_MAIN_ICON = "android.intent.action.MAIN"
 private const val ANDROID_NAMESPACE_ICON = "http://schemas.android.com/apk/res/android"
 private const val CUSTOM_ICON_RESOURCE_NAME = "morphe_custom_launcher_icon"
 private const val CUSTOM_FOREGROUND_RESOURCE_NAME = "morphe_custom_launcher_foreground"
+private const val CUSTOM_FOREGROUND_INSET_RESOURCE_NAME = "morphe_custom_launcher_foreground_inset"
 private const val MAX_ICON_FILE_SIZE = 256L * 1024L
 private const val MIN_ICON_DIMENSION = 48
 private const val MAX_ICON_DIMENSION = 4096
@@ -35,15 +37,14 @@ private val LOCAL_ICON_REFERENCE = Regex(
 @Suppress("unused")
 val changeAppIconPatch = resourcePatch(
     name = "Change app icon",
-    description = "Changes the Android launcher icon using a custom PNG image. " +
-        "Use a square image with transparent adaptive-icon padding.",
+    description = "Changes the Android launcher icon using a custom PNG image.",
     default = false,
 ) {
     val customIconPath by imageOption(
         key = "customIcon",
         title = "Custom app icon",
         description = "Square PNG, 48-4096 px, maximum 256 KiB. " +
-            "Recommended: 432x432 px with transparent padding.",
+            "Automatically inset by 16.67% for adaptive icon safe zones.",
         required = true,
         allowedExtensions = listOf("png"),
         recommendedSize = ImageSize(432, 432),
@@ -181,6 +182,7 @@ internal fun installCustomIconResources(
     adaptiveLayers: AdaptiveIconLayers,
 ) {
     val drawableDirectory = resourceDirectory.resolve("drawable-nodpi").apply(File::mkdirs)
+    val insetDirectory = resourceDirectory.resolve("drawable").apply(File::mkdirs)
     val legacyDirectory = resourceDirectory.resolve("mipmap-nodpi").apply(File::mkdirs)
     val adaptiveDirectory = resourceDirectory.resolve("mipmap-anydpi-v26").apply(File::mkdirs)
 
@@ -191,6 +193,11 @@ internal fun installCustomIconResources(
     sourceFile.copyTo(
         target = legacyDirectory.resolve("$CUSTOM_ICON_RESOURCE_NAME.png"),
         overwrite = true,
+    )
+
+    insetDirectory.resolve("$CUSTOM_FOREGROUND_INSET_RESOURCE_NAME.xml").writeText(
+        buildForegroundInsetXml(),
+        StandardCharsets.UTF_8,
     )
 
     adaptiveDirectory.resolve("$CUSTOM_ICON_RESOURCE_NAME.xml").writeText(
@@ -230,11 +237,18 @@ internal fun applyCustomIconToManifest(document: Document): Int {
     return overriddenLauncherComponents
 }
 
+private fun buildForegroundInsetXml(): String = buildString {
+    appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
+    appendLine("""<inset xmlns:android="$ANDROID_NAMESPACE_ICON"""")
+    appendLine("""    android:drawable="@drawable/$CUSTOM_FOREGROUND_RESOURCE_NAME"""")
+    appendLine("""    android:inset="16.67%" />""")
+}
+
 private fun buildAdaptiveIconXml(layers: AdaptiveIconLayers): String = buildString {
     appendLine("""<?xml version="1.0" encoding="utf-8"?>""")
     appendLine("""<adaptive-icon xmlns:android="$ANDROID_NAMESPACE_ICON">""")
     appendLine("""    <background android:drawable="${layers.background.escapeXmlAttribute()}" />""")
-    appendLine("""    <foreground android:drawable="@drawable/$CUSTOM_FOREGROUND_RESOURCE_NAME" />""")
+    appendLine("""    <foreground android:drawable="@drawable/$CUSTOM_FOREGROUND_INSET_RESOURCE_NAME" />""")
     layers.monochrome?.let {
         appendLine("""    <monochrome android:drawable="${it.escapeXmlAttribute()}" />""")
     }
@@ -282,9 +296,6 @@ private fun Element.hasAndroidAttributeIcon(name: String): Boolean =
     hasAttribute("android:$name") || hasAttributeNS(ANDROID_NAMESPACE_ICON, name)
 
 private fun Element.setAndroidAttributeIcon(name: String, value: String) {
-    // Morphe's Document parser is not namespace-aware. Updating by qualified
-    // name replaces the decoded android:* attribute instead of adding a second
-    // namespace-aware attribute that AAPT may ignore.
     setAttribute("android:$name", value)
 }
 
