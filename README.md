@@ -1,4 +1,4 @@
-# 👋🧩 Morphe Patches template
+# Morphe Patches template
 
 Template repository for Morphe Patches.
 
