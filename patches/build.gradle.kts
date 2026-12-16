@@ -10,15 +10,15 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "io.github.ireetul"
 
 patches {
     // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Bare Patches"
+        description = "Immersive status bar, custom app name, and custom icon patches for Bare Browser"
+        source = "https://github.com/ireetul/Bare-Patches"
+        author = "ireetul"
         contact = "na"
         website = "na"
         license = "GPLv3"
