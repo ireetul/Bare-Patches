@@ -1,3 +1,12 @@
+## [1.0.2-dev.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.1...v1.0.2-dev.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* inset adaptive icon foreground to prevent launcher zoom ([f1d99e5](https://github.com/ireetul/Bare-Patches/commit/f1d99e5ff0916ceb869443510b2ca52fe3c73b92))
+* requestApplyInsets in Ln61.a to clear stale Recents status bar space ([83e1f0d](https://github.com/ireetul/Bare-Patches/commit/83e1f0dac0f0bc91f2976a6df74f7fa408e8ebe4))
+* schedule 300ms delayed immersive reapply on focus change ([b0cdfed](https://github.com/ireetul/Bare-Patches/commit/b0cdfed57ecdb078e472dcae43bf614d8ff2a7c5))
+* use morphe MutableField and MutableMethod imports ([a83e064](https://github.com/ireetul/Bare-Patches/commit/a83e0647ce6f5e46f9da89cb8b396e515b596c49))
+
 ## [1.0.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.0...v1.0.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
