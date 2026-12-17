@@ -1,3 +1,9 @@
+## [1.1.0-dev.8](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.7...v1.1.0-dev.8) (2026-12-17)
+
+### ✨ New Features
+
+* **bare-toolbar:** add isolated edge-to-edge (patch 2) and swipe-to-hide (patch 5) patches ([432f9ea](https://github.com/ireetul/Bare-Patches/commit/432f9ea651b6cd9c96d1048ef8f9ecf4fec38bfb))
+
 ## [1.1.0-dev.7](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-17)
 
 ### 🐛 Bug Fixes

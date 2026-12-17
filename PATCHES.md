@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.7** (`dev`) · **5 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.8** (`dev`) · **6 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,8 @@
 |---|---|
 | **Floating frosted address bar** | Styles Bare Browser's bottom address bar as a floating frosted capsule with adaptive stroke and shadow. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |
-| **Remove bottom address bar block** | Removes ToolbarPhone's solid backdrop, disables Java/C++ viewport clipping for edge-to-edge rendering, and drives scroll-to-hide from Chromium's scroll and fling lifecycle callbacks. |
+| **Remove bottom address bar block** | Removes the solid bottom address bar backdrop and disables Java/C++ bottom viewport clipping so webpages render edge-to-edge. |
+| **Swipe to hide bottom address bar** | Hides the bottom address bar on an upward finger swipe and restores it on a downward swipe across all pages, including unscrollable pages and nested scrollers. |
 
 ---
 
