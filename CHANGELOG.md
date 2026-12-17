@@ -1,3 +1,9 @@
+## [1.1.0-dev.5](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** patch CompositorViewHolder viewport resize instead of zeroing bottom height ([4637df0](https://github.com/ireetul/Bare-Patches/commit/4637df000b484c0110d1c32439ea1733cdefda3b))
+
 ## [1.1.0-dev.4](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-17)
 
 ### ✨ New Features
