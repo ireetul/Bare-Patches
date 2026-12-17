@@ -1,12 +1,10 @@
-# Morphe Patches template
+# Morphe Patches
 
-Template repository for Morphe Patches.
+repository for Morphe Patches for Bare Browser.
 
 ## ❓ About
 
-Patches for apps I like.
-
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+Patches such as always on immersive mode (also error weird solid block at status fix) Change Name And App icon (Fixed the Png zoom Error, this also apply icon to Notifications and other Places), Currently working on Floating address bar.
 
 ### How to use these patches
 
