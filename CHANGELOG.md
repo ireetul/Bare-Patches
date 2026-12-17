@@ -1,3 +1,14 @@
+## [1.1.0-dev.4](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-17)
+
+### ✨ New Features
+
+* **bare-toolbar:** add isolated patch to remove bottom address bar block ([475c376](https://github.com/ireetul/Bare-Patches/commit/475c376b3b03a3d7177358df4361bfbcd8ac48be))
+* Update Bare Browser version to 2.1.0 ([690f772](https://github.com/ireetul/Bare-Patches/commit/690f772a97bcdab52a4ae42ac75dfff923eadac8))
+
+### 🐛 Bug Fixes
+
+* comment formatting in RemoveBottomBlockPatch.kt ([95b898b](https://github.com/ireetul/Bare-Patches/commit/95b898b2dc39434200d859e0cb0c38c313502985))
+
 ## [1.1.0-dev.3](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-17)
 
 ### 🐛 Bug Fixes
