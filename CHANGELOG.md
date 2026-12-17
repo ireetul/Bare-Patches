@@ -1,3 +1,9 @@
+## [1.1.0-dev.6](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** combine Java/C++ viewport unclipping with ToolbarPhone backdrop removal ([688d0c1](https://github.com/ireetul/Bare-Patches/commit/688d0c1e3ed8b7c632a525f4fccb0ebcd77d05a9))
+
 ## [1.1.0-dev.5](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-17)
 
 ### 🐛 Bug Fixes
