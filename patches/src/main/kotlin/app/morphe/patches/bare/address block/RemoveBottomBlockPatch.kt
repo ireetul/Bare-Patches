@@ -61,7 +61,7 @@ val removeBottomBlockPatch = patch(
             }?.let(::forceReturnZero)
         }
 
-        // 2. Optional: controlsResizeView() -> false.
+        // 2. controlsResizeView() -> false.
         if (DISABLE_CONTROLS_RESIZE_VIEW) {
             val controlsResizeView = delegateClass.methods.firstOrNull {
                 it.name == "controlsResizeView" && it.parameterTypes.isEmpty() && it.returnType == "Z"
