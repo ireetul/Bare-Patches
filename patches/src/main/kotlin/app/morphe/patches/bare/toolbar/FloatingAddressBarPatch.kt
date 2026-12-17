@@ -35,6 +35,8 @@ private const val TOOLBAR_COORDINATOR_LAYOUT =
 private const val TOOLBAR_PHONE =
     "Lorg/chromium/chrome/browser/toolbar/top/ToolbarPhone;"
 private const val DRAW_LOCATION_BAR_ANCHOR = "ToolbarPhone.drawLocationBar"
+private const val TOP_TOOLBAR_VIEW_BINDER = "Lzfh;"
+private const val BOTTOM_CHIN_SCENE_LAYER = "Lpf5;"
 
 // Synthesized helper names.
 private const val HIDE_HAIRLINE_METHOD = "morpheHideHairline"
@@ -807,5 +809,69 @@ val floatingAddressBarPatch = patch(
             )
             pillClass.methods.add(getOutlineMethod)
         }
+
+        // -------------------------------------------------------------------------
+        // 8. TopToolbarOverlayViewBinder (Lzfh;): neutralize C++ toolbar backdrop,
+        //    shadow, and stale snapshot bleed-through.
+        // -------------------------------------------------------------------------
+        val topToolbarBinderClass = mutableClassDefBy(TOP_TOOLBAR_VIEW_BINDER)
+        var binderMethod: MutableMethod? = null
+        var binderJniIdx = -1
+        for (method in topToolbarBinderClass.methods) {
+            if (method.parameterTypes != listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;") ||
+                method.returnType != "V"
+            ) {
+                continue
+            }
+            val insns = method.implementation?.instructions ?: continue
+            val idx = insns.indexOfFirst { insn ->
+                insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                    ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                        ref.definingClass == "LJ/N;" && ref.name == "VFFFIIIIJOOZZZ"
+                    }
+            }
+            if (idx >= 0) {
+                binderMethod = method
+                binderJniIdx = idx
+                break
+            }
+        }
+        val topToolbarBinderMethod = binderMethod
+            ?: throw PatchException("LJ/N;->VFFFIIIIJOOZZZ caller not found in $TOP_TOOLBAR_VIEW_BINDER.")
+
+        val binderInsns = topToolbarBinderMethod.implementation?.instructions
+            ?: throw PatchException("$TOP_TOOLBAR_VIEW_BINDER.${topToolbarBinderMethod.name} has no implementation.")
+        val startReg = (binderInsns[binderJniIdx] as RegisterRangeInstruction).startRegister
+
+        val toolbarBgReg = startReg + 4    // v7: Ligh.e (TOOLBAR_BACKGROUND_COLOR)
+        val urlBarColorReg = startReg + 6  // v9: Ligh.f (URL_BAR_COLOR)
+        val showShadowReg = startReg + 11  // v14: Ligh.d (SHOW_SHADOW)
+        val visibleReg = startReg + 12     // v15: Ligh.h (VISIBLE)
+
+        topToolbarBinderMethod.addInstructions(
+            binderJniIdx,
+            """
+                const/16 v$toolbarBgReg, 0x0
+                const/16 v$urlBarColorReg, 0x0
+                const/16 v$showShadowReg, 0x0
+                const/16 v$visibleReg, 0x0
+            """.trimIndent(),
+        )
+
+        // -------------------------------------------------------------------------
+        // 9. EdgeToEdgeBottomChinSceneLayer (Lpf5;): hide C++ solid bottom chin.
+        // -------------------------------------------------------------------------
+        val bottomChinClass = mutableClassDefBy(BOTTOM_CHIN_SCENE_LAYER)
+        val bottomChinShowing = bottomChinClass.methods.firstOrNull {
+            it.name == "o1" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        } ?: throw PatchException("o1()Z not found in $BOTTOM_CHIN_SCENE_LAYER.")
+
+        bottomChinShowing.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
     }
 }
