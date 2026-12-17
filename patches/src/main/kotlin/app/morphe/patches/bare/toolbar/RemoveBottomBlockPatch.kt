@@ -272,7 +272,7 @@ val removeBottomBlockPatch = patch(
 
         // ---------------------------------------------------------------------
         // 3. TabWebContentsDelegateAndroidImpl: stop C++ LayerTreeHostImpl from
-        //    clipping the bottom strip of the webpage to black.
+        //    clipping bottom strip of the webpage to black.
         // ---------------------------------------------------------------------
         val delegateClass = mutableClassDefBy(TAB_WEB_CONTENTS_DELEGATE)
 
