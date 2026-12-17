@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T14:54:57",
-  "description": "## [1.1.0-dev.7](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** use true scroll/fling end callbacks and remove dead debug hooks ([002fe39](https://github.com/ireetul/Bare-Patches/commit/002fe399c1baa087aa5639a7951d71feb4175d84))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.7/patches-1.1.0-dev.7.mpp",
+  "created_at": "2026-12-17T16:50:42",
+  "description": "## [1.1.0-dev.8](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.7...v1.1.0-dev.8) (2026-12-17)\n\n### ✨ New Features\n\n* **bare-toolbar:** add isolated edge-to-edge (patch 2) and swipe-to-hide (patch 5) patches ([432f9ea](https://github.com/ireetul/Bare-Patches/commit/432f9ea651b6cd9c96d1048ef8f9ecf4fec38bfb))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.8/patches-1.1.0-dev.8.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.7"
+  "version": "1.1.0-dev.8"
 }
