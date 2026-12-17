@@ -1,3 +1,9 @@
+## [1.1.0-dev.3](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.2...v1.1.0-dev.3) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** Enhance FloatingAddressBarPatch with toolbar controls ([85722f1](https://github.com/ireetul/Bare-Patches/commit/85722f1e2450c14a292455fb874128a1ddb85cda))
+
 ## [1.1.0-dev.2](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
