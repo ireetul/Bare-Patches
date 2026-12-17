@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T11:14:19",
-  "description": "## [1.1.0-dev.4](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.3...v1.1.0-dev.4) (2026-12-17)\n\n### ✨ New Features\n\n* **bare-toolbar:** add isolated patch to remove bottom address bar block ([475c376](https://github.com/ireetul/Bare-Patches/commit/475c376b3b03a3d7177358df4361bfbcd8ac48be))\n* Update Bare Browser version to 2.1.0 ([690f772](https://github.com/ireetul/Bare-Patches/commit/690f772a97bcdab52a4ae42ac75dfff923eadac8))\n\n### 🐛 Bug Fixes\n\n* comment formatting in RemoveBottomBlockPatch.kt ([95b898b](https://github.com/ireetul/Bare-Patches/commit/95b898b2dc39434200d859e0cb0c38c313502985))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.4/patches-1.1.0-dev.4.mpp",
+  "created_at": "2026-12-17T11:59:01",
+  "description": "## [1.1.0-dev.5](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.4...v1.1.0-dev.5) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** patch CompositorViewHolder viewport resize instead of zeroing bottom height ([4637df0](https://github.com/ireetul/Bare-Patches/commit/4637df000b484c0110d1c32439ea1733cdefda3b))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.5/patches-1.1.0-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.4"
+  "version": "1.1.0-dev.5"
 }
