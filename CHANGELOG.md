@@ -1,3 +1,9 @@
+## [1.1.0-dev.2](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** neutralize C++ toolbar scene layer and bottom chin bleed-through (v2) ([ff65679](https://github.com/ireetul/Bare-Patches/commit/ff65679e7bc816b62bca201307a0a76527a55ff2))
+
 ## [1.1.0-dev.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.2-dev.1...v1.1.0-dev.1) (2026-12-17)
 
 ### ✨ New Features
