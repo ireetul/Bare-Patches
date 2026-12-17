@@ -21,6 +21,6 @@ Patches such as always on immersive mode (also error weird solid block at status
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
-## 📜 License
+## License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+ireetul's Patches are licensed under the [GNU General Public License v3.0](LICENSE)
