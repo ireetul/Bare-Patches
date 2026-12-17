@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.2-dev.1** (`dev`) · **3 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.1** (`dev`) · **4 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -8,6 +8,7 @@
 
 | Patch | Details |
 |---|---|
+| **Floating frosted address bar** | Styles Bare Browser's bottom address bar as a floating frosted capsule with adaptive stroke and shadow. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |
 
 ---

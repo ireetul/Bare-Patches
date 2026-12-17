@@ -1,3 +1,9 @@
+## [1.1.0-dev.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.2-dev.1...v1.1.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* add floating frosted address bar patch for Bare Browser ([7c4bc00](https://github.com/ireetul/Bare-Patches/commit/7c4bc00d29f944b280626a18c308104a21ea9cda))
+
 ## [1.0.2-dev.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.1...v1.0.2-dev.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
