@@ -1,3 +1,9 @@
+## [1.1.0-dev.7](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.6...v1.1.0-dev.7) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** use true scroll/fling end callbacks and remove dead debug hooks ([002fe39](https://github.com/ireetul/Bare-Patches/commit/002fe399c1baa087aa5639a7951d71feb4175d84))
+
 ## [1.1.0-dev.6](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.5...v1.1.0-dev.6) (2026-12-17)
 
 ### 🐛 Bug Fixes
