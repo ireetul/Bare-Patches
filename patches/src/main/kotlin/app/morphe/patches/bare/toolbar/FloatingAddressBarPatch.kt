@@ -36,7 +36,10 @@ private const val TOOLBAR_PHONE =
     "Lorg/chromium/chrome/browser/toolbar/top/ToolbarPhone;"
 private const val DRAW_LOCATION_BAR_ANCHOR = "ToolbarPhone.drawLocationBar"
 private const val TOP_TOOLBAR_VIEW_BINDER = "Lzfh;"
+private const val TOP_TOOLBAR_MEDIATOR = "Lhgh;"
 private const val BOTTOM_CHIN_SCENE_LAYER = "Lpf5;"
+private const val TAB_WEB_CONTENTS_DELEGATE =
+    "Lorg/chromium/chrome/browser/tab/TabWebContentsDelegateAndroidImpl;"
 
 // Synthesized helper names.
 private const val HIDE_HAIRLINE_METHOD = "morpheHideHairline"
@@ -811,8 +814,8 @@ val floatingAddressBarPatch = patch(
         }
 
         // -------------------------------------------------------------------------
-        // 8. TopToolbarOverlayViewBinder (Lzfh;): neutralize C++ toolbar backdrop,
-        //    shadow, and stale snapshot bleed-through.
+        // 8. TopToolbarOverlayViewBinder (Lzfh;): neutralize C++ toolbar backdrop
+        //    and shadow while keeping VISIBLE intact for scroll handoffs.
         // -------------------------------------------------------------------------
         val topToolbarBinderClass = mutableClassDefBy(TOP_TOOLBAR_VIEW_BINDER)
         var binderMethod: MutableMethod? = null
@@ -846,7 +849,6 @@ val floatingAddressBarPatch = patch(
         val toolbarBgReg = startReg + 4    // v7: Ligh.e (TOOLBAR_BACKGROUND_COLOR)
         val urlBarColorReg = startReg + 6  // v9: Ligh.f (URL_BAR_COLOR)
         val showShadowReg = startReg + 11  // v14: Ligh.d (SHOW_SHADOW)
-        val visibleReg = startReg + 12     // v15: Ligh.h (VISIBLE)
 
         topToolbarBinderMethod.addInstructions(
             binderJniIdx,
@@ -854,12 +856,38 @@ val floatingAddressBarPatch = patch(
                 const/16 v$toolbarBgReg, 0x0
                 const/16 v$urlBarColorReg, 0x0
                 const/16 v$showShadowReg, 0x0
-                const/16 v$visibleReg, 0x0
             """.trimIndent(),
         )
 
         // -------------------------------------------------------------------------
-        // 9. EdgeToEdgeBottomChinSceneLayer (Lpf5;): hide C++ solid bottom chin.
+        // 9. TopToolbarOverlayMediator (Lhgh;): hide C++ snapshot only while the
+        //    live Android ToolbarControlContainer is visible (r() == 0).
+        // -------------------------------------------------------------------------
+        val topToolbarMediatorClass = mutableClassDefBy(TOP_TOOLBAR_MEDIATOR)
+        val updateVisibilityMethod = topToolbarMediatorClass.methods.firstOrNull {
+            it.name == "h" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: throw PatchException("h()V not found in $TOP_TOOLBAR_MEDIATOR.")
+
+        updateVisibilityMethod.addInstructions(
+            0,
+            """
+                iget-object v0, p0, Lhgh;->y:Lce2;
+                if-eqz v0, :morphe_normal_h
+                invoke-virtual { v0 }, Lce2;->r()I
+                move-result v0
+                if-nez v0, :morphe_normal_h
+                iget-object v0, p0, Lhgh;->B:Lorg/chromium/ui/modelutil/PropertyModel;
+                sget-object v1, Ligh;->h:Lpjc;
+                const/4 v2, 0x0
+                invoke-virtual { v0, v1, v2 }, Lorg/chromium/ui/modelutil/PropertyModel;->o(Lpjc;Z)V
+                return-void
+                :morphe_normal_h
+                nop
+            """.trimIndent(),
+        )
+
+        // -------------------------------------------------------------------------
+        // 10. EdgeToEdgeBottomChinSceneLayer (Lpf5;): hide C++ solid bottom chin.
         // -------------------------------------------------------------------------
         val bottomChinClass = mutableClassDefBy(BOTTOM_CHIN_SCENE_LAYER)
         val bottomChinShowing = bottomChinClass.methods.firstOrNull {
@@ -867,6 +895,24 @@ val floatingAddressBarPatch = patch(
         } ?: throw PatchException("o1()Z not found in $BOTTOM_CHIN_SCENE_LAYER.")
 
         bottomChinShowing.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+
+        // -------------------------------------------------------------------------
+        // 11. TabWebContentsDelegateAndroidImpl: return false for controlsResizeView()
+        //     so webpages render edge-to-edge behind the floating pill without
+        //     breaking scroll-to-hide height math.
+        // -------------------------------------------------------------------------
+        val webContentsDelegateClass = mutableClassDefBy(TAB_WEB_CONTENTS_DELEGATE)
+        val controlsResizeView = webContentsDelegateClass.methods.firstOrNull {
+            it.name == "controlsResizeView" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        } ?: throw PatchException("controlsResizeView()Z not found in $TAB_WEB_CONTENTS_DELEGATE.")
+
+        controlsResizeView.addInstructions(
             0,
             """
                 const/4 v0, 0x0
