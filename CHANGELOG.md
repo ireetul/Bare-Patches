@@ -1,3 +1,13 @@
+## [1.1.0-dev.12](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-12-18)
+
+### ✨ New Features
+
+* **bare-toolbar:** relaunching LeftTabCountFixPatch.kt ([90854da](https://github.com/ireetul/Bare-Patches/commit/90854da66b6b98b60eee0df0546c95d0ca603790))
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** use Fingerprint and addInstructionsWithLabels in leftTabCountFixPatch ([568b30f](https://github.com/ireetul/Bare-Patches/commit/568b30f592d06a51c7d0596d08005d053599a0c8))
+
 ## [1.1.0-dev.11](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.10...v1.1.0-dev.11) (2026-12-18)
 
 ### ✨ New Features
