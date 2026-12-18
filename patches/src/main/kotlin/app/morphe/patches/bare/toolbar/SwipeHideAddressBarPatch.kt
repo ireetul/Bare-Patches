@@ -31,6 +31,8 @@ private const val TOOLBAR_CONTROL_CONTAINER =
     "Lorg/chromium/chrome/browser/toolbar/top/ToolbarControlContainer;"
 private const val COMPOSITOR_VIEW_HOLDER =
     "Lorg/chromium/chrome/browser/compositor/CompositorViewHolder;"
+private const val INPUT_TRANSFER_HANDLER =
+    "Lorg/chromium/content_public/browser/InputTransferHandler;"
 
 private const val TOOLBAR_REF_FIELD = "morpheSwipeToolbarRef"
 private const val SWIPE_STATE_FIELD = "morpheSwipeState"
@@ -81,9 +83,38 @@ val swipeHideAddressBarPatch = patch(
     )
 
     execute {
+        // 1. Keep webpage touch gestures on the Browser Java input path by declining
+        //    Android 15+ InputVizard handoffs to Viz so CompositorViewHolder sees ACTION_MOVE.
+        val inputTransferClass = mutableClassDefBy(INPUT_TRANSFER_HANDLER)
+
+        val maybeTransferMethod = inputTransferClass.methods.firstOrNull {
+            it.name == "maybeTransferInputToViz" &&
+                it.parameterTypes == listOf("I") &&
+                it.returnType == "I"
+        } ?: throw PatchException("maybeTransferInputToViz(I)I not found in $INPUT_TRANSFER_HANDLER.")
+        maybeTransferMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x4
+                return v0
+            """.trimIndent(),
+        )
+
+        inputTransferClass.methods.firstOrNull {
+            it.name == "transferInputToViz" &&
+                it.parameterTypes == listOf("I") &&
+                it.returnType == "I"
+        }?.addInstructions(
+            0,
+            """
+                const/16 v0, 0x8
+                return v0
+            """.trimIndent(),
+        )
+
         val holderClass = mutableClassDefBy(COMPOSITOR_VIEW_HOLDER)
 
-        // 1. Add static WeakReference<View> and float[7] gesture state to CompositorViewHolder.
+        // 2. Add static WeakReference<View> and float[7] gesture state to CompositorViewHolder.
         //    state = [0:startX, 1:startY, 2:anchorY, 3:prevY, 4:lockMode(0=none,1=vert,2=ignore), 5:isHidden(0/1), 6:baseY]
         holderClass.staticFields.add(
             MutableField(
@@ -112,7 +143,7 @@ val swipeHideAddressBarPatch = patch(
             ),
         )
 
-        // 2. Register ToolbarControlContainer when inflated.
+        // 3. Register ToolbarControlContainer when inflated.
         val registerToolbarHelper = MutableMethod(
             ImmutableMethod(
                 COMPOSITOR_VIEW_HOLDER,
@@ -142,7 +173,7 @@ val swipeHideAddressBarPatch = patch(
         )
         holderClass.methods.add(registerToolbarHelper)
 
-        // 3. Touch-threshold swipe handler (v0..v11 locals, p0=v12 View, p1=v13 MotionEvent).
+        // 4. Touch-threshold swipe handler (v0..v11 locals, p0=v12 View, p1=v13 MotionEvent).
         val thresholdHex = SWIPE_THRESHOLD_DP.toSmaliHex()
         val horizLockHex = HORIZONTAL_LOCK_DP.toSmaliHex()
         val extraPadHex = EXTRA_HIDE_PADDING_DP.toSmaliHex()
@@ -405,7 +436,7 @@ val swipeHideAddressBarPatch = patch(
         )
         holderClass.methods.add(onTouchHelper)
 
-        // 4. Hook (or synthesize) CompositorViewHolder.dispatchTouchEvent(MotionEvent)Z.
+        // 5. Hook (or synthesize) CompositorViewHolder.dispatchTouchEvent(MotionEvent)Z.
         val onTouchSmali =
             "$COMPOSITOR_VIEW_HOLDER->$ON_TOUCH_METHOD(Landroid/view/View;Landroid/view/MotionEvent;)V"
         val dispatchTouchMethod = holderClass.methods.firstOrNull {
@@ -447,7 +478,7 @@ val swipeHideAddressBarPatch = patch(
             holderClass.methods.add(synthesizedDispatch)
         }
 
-        // 5. Hook (or synthesize) ToolbarControlContainer.onFinishInflate()V.
+        // 6. Hook (or synthesize) ToolbarControlContainer.onFinishInflate()V.
         val containerClass = mutableClassDefBy(TOOLBAR_CONTROL_CONTAINER)
         val registerSmali =
             "$COMPOSITOR_VIEW_HOLDER->$REGISTER_TOOLBAR_METHOD(Landroid/view/View;)V"
