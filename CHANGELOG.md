@@ -1,3 +1,9 @@
+## [1.1.0-dev.13](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.12...v1.1.0-dev.13) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** resolve HomeButton coordinator field across hierarchy in leftTabCountFixPatch: resolve HomeButton coordinator field across hierarchy in leftTabCountFixPatch ([8699a91](https://github.com/ireetul/Bare-Patches/commit/8699a9177e4a4bcc9476dad28fc802e7052b54d3))
+
 ## [1.1.0-dev.12](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-12-18)
 
 ### ✨ New Features
