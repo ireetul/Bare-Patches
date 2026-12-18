@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T16:50:42",
-  "description": "## [1.1.0-dev.8](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.7...v1.1.0-dev.8) (2026-12-17)\n\n### ✨ New Features\n\n* **bare-toolbar:** add isolated edge-to-edge (patch 2) and swipe-to-hide (patch 5) patches ([432f9ea](https://github.com/ireetul/Bare-Patches/commit/432f9ea651b6cd9c96d1048ef8f9ecf4fec38bfb))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.8/patches-1.1.0-dev.8.mpp",
+  "created_at": "2026-12-18T02:24:37",
+  "description": "## [1.1.0-dev.9](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.8...v1.1.0-dev.9) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** disable InputVizard Viz touch transfer and fix fast-swipe animation reset ([13b9ef7](https://github.com/ireetul/Bare-Patches/commit/13b9ef77dcc1773595441284e79e67d861fc3dad))\n* **bare-toolbar:** disable InputVizard Viz touch transfer so swipe-to-hide works on webpages ([cdae78f](https://github.com/ireetul/Bare-Patches/commit/cdae78f876fbfeec6370cc78399cb6cc839cb9d1))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.9/patches-1.1.0-dev.9.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.8"
+  "version": "1.1.0-dev.9"
 }
