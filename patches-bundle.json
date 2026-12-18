@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T02:24:37",
-  "description": "## [1.1.0-dev.9](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.8...v1.1.0-dev.9) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** disable InputVizard Viz touch transfer and fix fast-swipe animation reset ([13b9ef7](https://github.com/ireetul/Bare-Patches/commit/13b9ef77dcc1773595441284e79e67d861fc3dad))\n* **bare-toolbar:** disable InputVizard Viz touch transfer so swipe-to-hide works on webpages ([cdae78f](https://github.com/ireetul/Bare-Patches/commit/cdae78f876fbfeec6370cc78399cb6cc839cb9d1))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.9/patches-1.1.0-dev.9.mpp",
+  "created_at": "2026-12-18T05:46:45",
+  "description": "## [1.1.0-dev.10](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.9...v1.1.0-dev.10) (2026-12-18)\n\n### ✨ New Features\n\n* **bare:** add immersive status bar layout fix patch ([f0c98bb](https://github.com/ireetul/Bare-Patches/commit/f0c98bbab26da464cc3ead00207686cd62bb854c))\n\n### 🐛 Bug Fixes\n\n* **bare:** use Compatibility object in immersiveLayoutFixPatch ([1101c69](https://github.com/ireetul/Bare-Patches/commit/1101c69646874f754811cad4976f9b747719475f))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.10/patches-1.1.0-dev.10.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.9"
+  "version": "1.1.0-dev.10"
 }
