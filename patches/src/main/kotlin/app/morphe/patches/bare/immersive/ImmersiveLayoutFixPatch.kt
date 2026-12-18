@@ -3,6 +3,7 @@ package app.morphe.patches.bare.immersive
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -198,7 +199,12 @@ val immersiveLayoutFixPatch = bytecodePatch(
     description = "Prevents display cutout resets in the Tab Switcher and on background resume, " +
         "and extends the 3-dot menu dim backdrop into the cutout area.",
 ) {
-    compatibleWith("org.barebrowser")
+    compatibleWith(
+        Compatibility(
+            name = "Bare Browser",
+            packageName = "org.barebrowser",
+        ),
+    )
 
     execute {
         // ---------------------------------------------------------------------
@@ -335,7 +341,7 @@ val immersiveLayoutFixPatch = bytecodePatch(
         // 3. Bare bottom card menu PopupWindow (Bug 2A):
         // Applied bottom-to-top to keep instruction indices stable:
         //   3C: Extend PopupWindow WindowManager.LayoutParams into cutout +
-        //       clear fitInsetsTypes after showAtLocation (guarded by attach).
+        //       clear fitInsetsTypes after showAtLocation (guarded by parent).
         //   3A-2: Zero showAtLocation y-coordinate (Rect.top -> 0).
         //   3B:   Enable PopupWindow.setIsLaidOutInScreen(true) (API 29+).
         //   3A-1: Zero Rect.top when computing MenuCard popup height.
