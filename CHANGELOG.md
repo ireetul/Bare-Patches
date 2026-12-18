@@ -1,3 +1,9 @@
+## [1.1.0-dev.11](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.10...v1.1.0-dev.11) (2026-12-18)
+
+### ✨ New Features
+
+* **bare-toolbar:** add left tab count fix patch for minimal address bar ([af48a34](https://github.com/ireetul/Bare-Patches/commit/af48a34aa4e42976c09db741c0d90f8c4dd51628))
+
 ## [1.1.0-dev.10](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.9...v1.1.0-dev.10) (2026-12-18)
 
 ### ✨ New Features
