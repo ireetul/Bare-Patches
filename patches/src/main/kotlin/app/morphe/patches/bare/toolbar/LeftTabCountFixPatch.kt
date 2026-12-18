@@ -28,12 +28,22 @@ private const val PREF_LISTENER =
 private val homeCoordinatorTintFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf(COLOR_STATE_LIST, COLOR_STATE_LIST, "I"),
-    custom = { _, classDef ->
-        classDef.fields.any { it.type == HOME_BUTTON } &&
-            classDef.methods.any {
-                it.parameterTypes == listOf(ON_CLICK_LISTENER, ON_LONG_CLICK_LISTENER, "I", "I") &&
-                    it.returnType == "V"
-            }
+    custom = { method, classDef ->
+        if (!classDef.fields.any { it.type == HOME_BUTTON }) return@Fingerprint false
+        val hasBindMethod = classDef.methods.any {
+            it.parameterTypes == listOf(ON_CLICK_LISTENER, ON_LONG_CLICK_LISTENER, "I", "I") &&
+                it.returnType == "V"
+        }
+        if (!hasBindMethod) return@Fingerprint false
+
+        val insns = method.implementation?.instructions ?: return@Fingerprint false
+        insns.any { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "Landroid/widget/ImageView;" &&
+                        (ref.name == "getDrawable" || ref.name == "setImageTintList")
+                }
+        }
     },
 )
 
@@ -214,13 +224,13 @@ val leftTabCountFixPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 3. Resolve HomeButton coordinator (Lie7) and hook its tint callback (f0).
+        // 3. Resolve HomeButton coordinator (Lie7) and hook its tint callback.
         val onTintChangedMethod = homeCoordinatorTintFingerprint.method
         val homeCoordinatorType = onTintChangedMethod.definingClass
         val homeCoordinatorClass = mutableClassDefBy(homeCoordinatorType)
-        val homeButtonFieldName = homeCoordinatorClass.fields.first { it.type == HOME_BUTTON }.name
+        val homeButtonFieldName = homeCoordinatorClass.fields.firstOrNull { it.type == HOME_BUTTON }?.name
+            ?: error("Could not resolve HomeButton field in $homeCoordinatorType")
 
-        // Prefer a local register if available; otherwise reuse p2 (unused activityFocusTint in Lie7.f0).
         val tintScratchReg = if (onTintChangedMethod.implementation!!.registerCount > 4) "v0" else "p2"
         val schemeInTintHook = if (updateSchemeMethod != null) {
             "invoke-virtual {$tintScratchReg, p3}, $tabDrawableType->$updateSchemeMethod(I)V"
@@ -256,24 +266,53 @@ val leftTabCountFixPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 4. Resolve left slot controller (Lz71) and swap the static icon for live TabSwitcherDrawable when action == 1.
+        // 4. Resolve left slot controller (Ld81) and swap the static icon for live TabSwitcherDrawable when action == 1.
         val bindSlotMethod = leftSlotBindFingerprint.method
         val leftSlotType = bindSlotMethod.definingClass
-        val leftSlotClass = mutableClassDefBy(leftSlotType)
-        val homeCoordFieldName = leftSlotClass.fields
-            .firstOrNull { it.type == homeCoordinatorType }
-            ?.name
-            ?: error("Could not resolve HomeButton coordinator field in $leftSlotType")
 
         val bindImpl = bindSlotMethod.implementation!!
         val insns = bindImpl.instructions.toList()
+
+        val coordFieldRef = insns
+            .asSequence()
+            .filter { it.opcode == Opcode.IGET_OBJECT }
+            .map { it as TwoRegisterInstruction to (it as ReferenceInstruction).reference as FieldReference }
+            .firstOrNull { (_, ref) ->
+                ref.type == homeCoordinatorType ||
+                    (ref.definingClass == leftSlotType && ref.type.startsWith("L") && ref.name.length <= 4)
+            }
+
+        val resolvedCoordField: FieldReference = coordFieldRef?.second
+            ?: run {
+                var currentType: String? = leftSlotType
+                var found: FieldReference? = null
+                val visited = mutableSetOf<String>()
+                while (currentType != null && currentType != "Ljava/lang/Object;" && visited.add(currentType)) {
+                    val cls = mutableClassDefBy(currentType)
+                    val field = cls.fields.firstOrNull { it.type == homeCoordinatorType }
+                    if (field != null) {
+                        found = field
+                        break
+                    }
+                    currentType = cls.superclass
+                }
+                found
+            }
+            ?: error(
+                "Could not resolve HomeButton coordinator ($homeCoordinatorType) field in $leftSlotType " +
+                    "(fields=${mutableClassDefBy(leftSlotType).fields.map { "${it.name}:${it.type}" }})",
+            )
+
+        val homeCoordOwnerType = resolvedCoordField.definingClass
+        val homeCoordFieldName = resolvedCoordField.name
+        val homeCoordActualType = resolvedCoordField.type
 
         val homeCoordReg = insns
             .asSequence()
             .filter { it.opcode == Opcode.IGET_OBJECT }
             .firstOrNull {
                 val ref = (it as ReferenceInstruction).reference as FieldReference
-                ref.definingClass == leftSlotType && ref.type == homeCoordinatorType
+                ref.definingClass == homeCoordOwnerType && ref.name == homeCoordFieldName
             }
             ?.let { (it as TwoRegisterInstruction).registerA }
             ?: error("Could not locate HomeButton coordinator register in $leftSlotType.${bindSlotMethod.name}")
@@ -320,7 +359,6 @@ val leftTabCountFixPatch = bytecodePatch(
             ""
         }
 
-        // Replace terminal return-void with nop so early jumps land on nop and safely run cleanup.
         bindSlotMethod.replaceInstruction(returnIndex, "nop")
         bindSlotMethod.addInstructionsWithLabels(
             insns.size,
@@ -370,7 +408,7 @@ val leftTabCountFixPatch = bytecodePatch(
                 sput-object $r1, $tabDrawableType->bareLeftDrawable:Ljava/lang/ref/WeakReference;
                 sget-object $r1, $tabDrawableType->bareLastTint:$COLOR_STATE_LIST
                 if-eqz $r1, :bare_end
-                iget-object $r2, p0, $leftSlotType->$homeCoordFieldName:$homeCoordinatorType
+                iget-object $r2, p0, $homeCoordOwnerType->$homeCoordFieldName:$homeCoordActualType
                 if-eqz $r2, :bare_end
                 iget-object $r2, $r2, $homeCoordinatorType->$homeButtonFieldName:$HOME_BUTTON
                 if-eqz $r2, :bare_end
@@ -382,3 +420,4 @@ val leftTabCountFixPatch = bytecodePatch(
         )
     }
 }
+ 
