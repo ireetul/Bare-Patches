@@ -243,6 +243,19 @@ val swipeHideAddressBarPatch = patch(
                 const/4 v5, 0x4
                 const/4 v6, 0x0
                 aput v6, v1, v5
+                invoke-virtual { v0 }, Landroid/view/View;->getTranslationY()F
+                move-result v3
+                const/4 v5, 0x6
+                aget v4, v1, v5
+                sub-float/2addr v3, v4
+                invoke-static { v3 }, Ljava/lang/Math;->abs(F)F
+                move-result v3
+                const v4, 0x3f800000
+                cmpl-float v3, v3, v4
+                if-gtz v3, :down_done
+                const/4 v5, 0x5
+                aput v6, v1, v5
+                :down_done
                 return-void
 
                 :not_down
@@ -386,12 +399,6 @@ val swipeHideAddressBarPatch = patch(
                 const v10, 0x3f000000
                 cmpl-float v8, v8, v10
                 if-lez v8, :do_hide
-                invoke-virtual { v0 }, Landroid/view/View;->getTranslationY()F
-                move-result v8
-                sub-float/2addr v8, v11
-                const v10, 0x3f800000
-                cmpl-float v8, v8, v10
-                if-lez v8, :do_hide
                 return-void
                 :do_hide
                 const v8, 0x3f800000
@@ -403,12 +410,6 @@ val swipeHideAddressBarPatch = patch(
                 const/4 v7, 0x5
                 aget v8, v1, v7
                 const v10, 0x3f000000
-                cmpl-float v8, v8, v10
-                if-gtz v8, :do_show
-                invoke-virtual { v0 }, Landroid/view/View;->getTranslationY()F
-                move-result v8
-                sub-float/2addr v8, v11
-                const v10, 0x3f800000
                 cmpl-float v8, v8, v10
                 if-gtz v8, :do_show
                 return-void
