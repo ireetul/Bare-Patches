@@ -1,3 +1,10 @@
+## [1.1.0-dev.9](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.8...v1.1.0-dev.9) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable InputVizard Viz touch transfer and fix fast-swipe animation reset ([13b9ef7](https://github.com/ireetul/Bare-Patches/commit/13b9ef77dcc1773595441284e79e67d861fc3dad))
+* **bare-toolbar:** disable InputVizard Viz touch transfer so swipe-to-hide works on webpages ([cdae78f](https://github.com/ireetul/Bare-Patches/commit/cdae78f876fbfeec6370cc78399cb6cc839cb9d1))
+
 ## [1.1.0-dev.8](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.7...v1.1.0-dev.8) (2026-12-17)
 
 ### ✨ New Features
