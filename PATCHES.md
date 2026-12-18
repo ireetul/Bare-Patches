@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.9** (`dev`) · **6 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.10** (`dev`) · **7 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -8,6 +8,7 @@
 
 | Patch | Details |
 |---|---|
+| **Fix immersive status bar layout glitches** | Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area. |
 | **Floating frosted address bar** | Styles Bare Browser's bottom address bar as a floating frosted capsule with adaptive stroke and shadow. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |
 | **Remove bottom address bar block** | Removes the solid bottom address bar backdrop and disables Java/C++ bottom viewport clipping so webpages render edge-to-edge. |
