@@ -1,3 +1,9 @@
+## [1.1.0-dev.15](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.14...v1.1.0-dev.15) (2026-12-18)
+
+### ✨ New Features
+
+* **bare-toolbar:** add FixBottomBlockTransitionPatch to prevent tab switcher flash ([bf5d72a](https://github.com/ireetul/Bare-Patches/commit/bf5d72a56c61f3043d7f572661676650398f04b0))
+
 ## [1.1.0-dev.14](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.13...v1.1.0-dev.14) (2026-12-18)
 
 ### ✨ New Features
