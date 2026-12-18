@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T12:30:42",
-  "description": "## [1.1.0-dev.11](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.10...v1.1.0-dev.11) (2026-12-18)\n\n### ✨ New Features\n\n* **bare-toolbar:** add left tab count fix patch for minimal address bar ([af48a34](https://github.com/ireetul/Bare-Patches/commit/af48a34aa4e42976c09db741c0d90f8c4dd51628))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.11/patches-1.1.0-dev.11.mpp",
+  "created_at": "2026-12-18T12:47:19",
+  "description": "## [1.1.0-dev.12](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-12-18)\n\n### ✨ New Features\n\n* **bare-toolbar:** relaunching LeftTabCountFixPatch.kt ([90854da](https://github.com/ireetul/Bare-Patches/commit/90854da66b6b98b60eee0df0546c95d0ca603790))\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** use Fingerprint and addInstructionsWithLabels in leftTabCountFixPatch ([568b30f](https://github.com/ireetul/Bare-Patches/commit/568b30f592d06a51c7d0596d08005d053599a0c8))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.12/patches-1.1.0-dev.12.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.11"
+  "version": "1.1.0-dev.12"
 }
