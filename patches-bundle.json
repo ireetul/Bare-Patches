@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T05:46:45",
-  "description": "## [1.1.0-dev.10](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.9...v1.1.0-dev.10) (2026-12-18)\n\n### ✨ New Features\n\n* **bare:** add immersive status bar layout fix patch ([f0c98bb](https://github.com/ireetul/Bare-Patches/commit/f0c98bbab26da464cc3ead00207686cd62bb854c))\n\n### 🐛 Bug Fixes\n\n* **bare:** use Compatibility object in immersiveLayoutFixPatch ([1101c69](https://github.com/ireetul/Bare-Patches/commit/1101c69646874f754811cad4976f9b747719475f))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.10/patches-1.1.0-dev.10.mpp",
+  "created_at": "2026-12-18T12:30:42",
+  "description": "## [1.1.0-dev.11](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.10...v1.1.0-dev.11) (2026-12-18)\n\n### ✨ New Features\n\n* **bare-toolbar:** add left tab count fix patch for minimal address bar ([af48a34](https://github.com/ireetul/Bare-Patches/commit/af48a34aa4e42976c09db741c0d90f8c4dd51628))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.11/patches-1.1.0-dev.11.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.10"
+  "version": "1.1.0-dev.11"
 }
