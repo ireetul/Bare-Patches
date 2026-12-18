@@ -1,3 +1,14 @@
+## [1.1.0-dev.14](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.13...v1.1.0-dev.14) (2026-12-18)
+
+### ✨ New Features
+
+* Add patch to remove internet permission from apps ([26c89f7](https://github.com/ireetul/Bare-Patches/commit/26c89f79eb706723f6934c294d985f959c144363))
+* Add patch to remove internet permission from apps ([1458a9c](https://github.com/ireetul/Bare-Patches/commit/1458a9cae75a3b1990c22cbb4773ca6fc65a678a))
+
+### 🐛 Bug Fixes
+
+* Delete patches/src/main/kotlin/app/morphe/patches/bare/toolbar/LeftTabCountFixPatch.kt ([fd1c2d4](https://github.com/ireetul/Bare-Patches/commit/fd1c2d40b1419675b305574df2b40861f776483a))
+
 ## [1.1.0](https://github.com/ireetul/Bare-Patches/compare/v1.0.1...v1.1.0) (2026-12-18)
 
 ### ✨ New Features

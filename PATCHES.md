@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **7 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.14** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -22,3 +22,4 @@
 |---|---|
 | **Change app icon** | Changes the Android launcher icon using a custom PNG image.<br><sub>Options: Custom app icon</sub> |
 | **Change app name** | Changes the app name shown by Android launchers. Set the desired name in the patch options.<br><sub>Options: App name</sub> |
+| **Remove internet permission** | Removes internet access from apps that can still work offline. |
