@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/ireetul/Bare-Patches/compare/v1.0.1...v1.1.0) (2026-12-18)
+
+### ✨ New Features
+
+* **bare:** add immersive status bar layout fix patch ([4adbd6d](https://github.com/ireetul/Bare-Patches/commit/4adbd6d238647fd648c15a207da80a31b5ba229c))
+
 ## [1.0.1](https://github.com/ireetul/Bare-Patches/compare/v1.0.0...v1.0.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
