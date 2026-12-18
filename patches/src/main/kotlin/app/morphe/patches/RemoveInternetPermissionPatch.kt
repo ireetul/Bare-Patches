@@ -1,19 +1,26 @@
 package app.morphe.patches
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
-import app.morphe.patches.shared.resource.androidManifest
-import app.morphe.patches.shared.resource.removeUsesPermission
+import org.w3c.dom.Element
 
 @Suppress("unused")
 val removeInternetPermissionPatch = patch(
     name = "Remove internet permission",
-    description = "Removes unnecessary internet permission from apps that " +
-        "can still work without internet access.",
-    default = false
+    description = "Removes internet access from apps that can still work offline.",
+    default = false,
 ) {
     execute {
-        androidManifest {
-            removeUsesPermission("""android\.permission\.INTERNET""")
+        document("AndroidManifest.xml").use { document ->
+            listOf("uses-permission", "uses-permission-sdk-23").forEach { tag ->
+                val nodes = document.getElementsByTagName(tag)
+                for (i in nodes.length - 1 downTo 0) {
+                    val element = nodes.item(i) as? Element ?: continue
+                    if (element.getAttribute("android:name") == "android.permission.INTERNET") {
+                        element.parentNode?.removeChild(element)
+                    }
+                }
+            }
         }
     }
 }
