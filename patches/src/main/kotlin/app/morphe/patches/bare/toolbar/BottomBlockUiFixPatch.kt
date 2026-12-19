@@ -1,30 +1,15 @@
 package app.morphe.patches.bare.toolbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-
-private val toolbarSetTabSwitcherModeFingerprint = fingerprint {
-    returns("V")
-    parameters("Z")
-    custom { method, classDef ->
-        classDef.type == "Lorg/chromium/chrome/browser/toolbar/top/ToolbarPhone;" &&
-            method.implementation?.instructions?.any { insn ->
-                insn.opcode == Opcode.CONST_STRING &&
-                    ((insn as ReferenceInstruction).reference as StringReference).string ==
-                    "ToolbarPhone.setTabSwitcherMode"
-            } == true
-    }
-}
 
 private val surfaceColorProbeFingerprint = fingerprint {
     returns("I")
@@ -74,8 +59,8 @@ private val bareMenuDismissFingerprint = fingerprint {
 
 @Suppress("unused")
 val bottomBlockUiFixPatch = bytecodePatch(
-    name = "Fix bottom bar UI transitions",
-    description = "Hides the bottom address bar immediately when entering the Tab Switcher and restores a solid backdrop while the Bare menu is open.",
+    name = "Fix Bare menu bottom bar backdrop",
+    description = "Restores a solid backdrop behind the bottom address bar while the Bare menu is open.",
 ) {
     compatibleWith(
         Compatibility(
@@ -85,36 +70,6 @@ val bottomBlockUiFixPatch = bytecodePatch(
     )
 
     execute {
-        // 1. Tab Switcher: hide ToolbarPhone immediately when entering Tab Switcher
-        //    by removing the `if (mTabSwitcherState == IN_TAB_SWITCHER)` guard before setVisibility(4).
-        val setTabSwitcherMethod = toolbarSetTabSwitcherModeFingerprint.method
-        val tsInsns = setTabSwitcherMethod.implementation?.instructions?.toList()
-            ?: throw PatchException("ToolbarPhone.setTabSwitcherMode has no implementation.")
-
-        val setVisIdx = tsInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
-                    ref.name == "setVisibility" && ref.parameterTypes == listOf("I")
-                }
-        }
-        if (setVisIdx < 2) {
-            throw PatchException("setVisibility(I)V not found in ToolbarPhone.setTabSwitcherMode.")
-        }
-
-        val constInvisibleIdx = (setVisIdx - 1 downTo maxOf(0, setVisIdx - 3)).firstOrNull { idx ->
-            val insn = tsInsns[idx]
-            insn.opcode == Opcode.CONST_4 && (insn as NarrowLiteralInstruction).narrowLiteral == 4
-        } ?: throw PatchException("const/4 0x4 (View.INVISIBLE) not found before setVisibility.")
-
-        val guardIdx = constInvisibleIdx - 1
-        if (guardIdx < 0 || tsInsns[guardIdx].opcode != Opcode.IF_NE) {
-            throw PatchException("Expected if-ne guard before View.INVISIBLE in ToolbarPhone.setTabSwitcherMode.")
-        }
-
-        setTabSwitcherMethod.replaceInstruction(guardIdx, "nop")
-
-        // 2. Bare Menu: paint solid surface backdrop on `toolbar` while open,
-        //    and clear it with setBackground(null) on dismiss.
         val probeMethod = surfaceColorProbeFingerprint.method
         val probeInsns = probeMethod.implementation?.instructions
             ?: throw PatchException("${probeMethod.definingClass}.${probeMethod.name} has no implementation.")
@@ -134,6 +89,7 @@ val bottomBlockUiFixPatch = bytecodePatch(
             }
         } ?: throw PatchException("findViewByName(View, String)View helper not found in ${probeMethod.definingClass}.")
 
+        // Paint solid surface backdrop on `toolbar` while the Bare menu is open.
         val menuShowMethod = bareMenuShowFingerprint.method
         menuShowMethod.addInstructionsWithLabels(
             0,
@@ -155,6 +111,7 @@ val bottomBlockUiFixPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // Clear the backdrop when the Bare menu dismisses.
         val menuDismissMethod = bareMenuDismissFingerprint.method
         val dismissClass = menuDismissMethod.definingClass
         val dismissInsns = menuDismissMethod.implementation?.instructions
