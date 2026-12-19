@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T08:15:19",
-  "description": "## [1.1.0-dev.22](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.21...v1.1.0-dev.22) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** Bare menu bottom bar backdrop ([73d9ac1](https://github.com/ireetul/Bare-Patches/commit/73d9ac1e17480fb3315258c84c9252e31569982f))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.22/patches-1.1.0-dev.22.mpp",
+  "created_at": "2026-12-19T08:43:25",
+  "description": "## [1.1.0-dev.23](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.22...v1.1.0-dev.23) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-immersive:** observer attachment logic ([6eaa967](https://github.com/ireetul/Bare-Patches/commit/6eaa967ca402c3c924861839d9f3fd2a1912cbbe))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.23/patches-1.1.0-dev.23.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.22"
+  "version": "1.1.0-dev.23"
 }
