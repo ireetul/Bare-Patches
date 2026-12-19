@@ -1,3 +1,9 @@
+## [1.1.0-dev.16](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.15...v1.1.0-dev.16) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** toolbar background color during transitions ([b8c745f](https://github.com/ireetul/Bare-Patches/commit/b8c745ff6396ad7c62960dc0dcd5ddda85b04ce7))
+
 ## [1.1.0-dev.15](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.14...v1.1.0-dev.15) (2026-12-18)
 
 ### ✨ New Features
