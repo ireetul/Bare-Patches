@@ -1,3 +1,9 @@
+## [1.1.0-dev.23](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.22...v1.1.0-dev.23) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-immersive:** observer attachment logic ([6eaa967](https://github.com/ireetul/Bare-Patches/commit/6eaa967ca402c3c924861839d9f3fd2a1912cbbe))
+
 ## [1.1.0-dev.22](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.21...v1.1.0-dev.22) (2026-12-19)
 
 ### 🐛 Bug Fixes
