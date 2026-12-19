@@ -39,33 +39,6 @@
       ]
     },
     {
-      "name": "Fix bottom address bar transition flash",
-      "description": "Helper for Remove bottom address bar block. Disables ScrollingBottomViewSceneLayer (Lasd) so it does not draw a solid block during Tab Switcher transitions.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.barebrowser",
-          "name": "Bare Browser",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Fix immersive status bar layout glitches",
       "description": "Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area.",
       "default": true,

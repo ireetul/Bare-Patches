@@ -4,6 +4,12 @@
 
 * **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))
 
+## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))
+
 ## [1.1.0-dev.17](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.16...v1.1.0-dev.17) (2026-12-19)
 
 ### 🐛 Bug Fixes
