@@ -1,3 +1,9 @@
+## [1.1.0-dev.20](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.19...v1.1.0-dev.20) (2026-12-19)
+
+### ✨ New Features
+
+* **bare-toolbar:** Patch for tab switcher and menu backdrop ([8e506d1](https://github.com/ireetul/Bare-Patches/commit/8e506d174e059c10d458230d54590889f69f26bf))
+
 ## [1.1.0-dev.19](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.18...v1.1.0-dev.19) (2026-12-19)
 
 ### 🐛 Bug Fixes
