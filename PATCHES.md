@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.23** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.24** (`dev`) · **9 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -11,6 +11,7 @@
 | **Fix Bare menu bottom bar backdrop** | Restores a solid backdrop behind the bottom address bar while the Bare menu is open. |
 | **Fix immersive status bar layout glitches** | Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |
+| **Redesign address bar** | Styles the address bar as a shorter, circular frosted pill with border, hides the website icon, displays the page title instead of the URL, and centers the text. |
 | **Remove bottom address bar block** | Removes the solid bottom address bar backdrop and disables Java/C++ bottom viewport clipping so webpages render edge-to-edge. |
 | **Swipe to hide bottom address bar** | Hides the bottom address bar on an upward finger swipe and restores it on a downward swipe across all pages, including unscrollable pages and nested scrollers. |
 

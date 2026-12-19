@@ -1,3 +1,9 @@
+## [1.1.0-dev.24](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.23...v1.1.0-dev.24) (2026-12-19)
+
+### ✨ New Features
+
+* **bare:** add address bar redesign patch for v2.1.1 ([feeb7e9](https://github.com/ireetul/Bare-Patches/commit/feeb7e944c80177ca7856c903221112376fc56ad))
+
 ## [1.1.0-dev.23](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.22...v1.1.0-dev.23) (2026-12-19)
 
 ### 🐛 Bug Fixes
