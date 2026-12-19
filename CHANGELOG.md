@@ -1,3 +1,9 @@
+## [1.1.0-dev.22](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.21...v1.1.0-dev.22) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** Bare menu bottom bar backdrop ([73d9ac1](https://github.com/ireetul/Bare-Patches/commit/73d9ac1e17480fb3315258c84c9252e31569982f))
+
 ## [1.1.0-dev.21](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.20...v1.1.0-dev.21) (2026-12-19)
 
 ### 🐛 Bug Fixes
