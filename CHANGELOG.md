@@ -1,3 +1,9 @@
+## [1.1.0-dev.19](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.18...v1.1.0-dev.19) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** make RemoveBottomBlockPatch update-proof with dynamic fingerprints ([850bb1c](https://github.com/ireetul/Bare-Patches/commit/850bb1c109c86fdafccec6f2d0b0ef0e3db2e4d1))
+
 ## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)
 
 ### 🐛 Bug Fixes
