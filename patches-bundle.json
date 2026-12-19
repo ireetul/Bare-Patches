@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T03:37:41",
-  "description": "## [1.1.0-dev.17](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.16...v1.1.0-dev.17) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lgz1) during transitions ([49e8580](https://github.com/ireetul/Bare-Patches/commit/49e858066848034a130a0385b69afe1f33cf96d0))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.17/patches-1.1.0-dev.17.mpp",
+  "created_at": "2026-12-19T03:45:20",
+  "description": "## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.18/patches-1.1.0-dev.18.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.17"
+  "version": "1.1.0-dev.18"
 }
