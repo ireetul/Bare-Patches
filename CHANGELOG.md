@@ -1,3 +1,9 @@
+## [1.1.0-dev.17](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.16...v1.1.0-dev.17) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lgz1) during transitions ([49e8580](https://github.com/ireetul/Bare-Patches/commit/49e858066848034a130a0385b69afe1f33cf96d0))
+
 ## [1.1.0-dev.16](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.15...v1.1.0-dev.16) (2026-12-19)
 
 ### 🐛 Bug Fixes
