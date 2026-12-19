@@ -11,7 +11,7 @@ Patches such as always on immersive mode (also the weird solid block at status b
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.1.0-dev.20](https://github.com/ireetul/Bare-Patches/releases/tag/v1.1.0-dev.20)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0-dev.21](https://github.com/ireetul/Bare-Patches/releases/tag/v1.1.0-dev.21)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

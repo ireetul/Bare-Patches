@@ -1,3 +1,9 @@
+## [1.1.0-dev.21](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.20...v1.1.0-dev.21) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** Refactor toolbar behavior and remove unused fingerprints ([7cc6511](https://github.com/ireetul/Bare-Patches/commit/7cc6511664b3dbcc948c6d41ecc5aed560a69c05))
+
 ## [1.1.0-dev.20](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.19...v1.1.0-dev.20) (2026-12-19)
 
 ### ✨ New Features
