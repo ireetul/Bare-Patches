@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T03:51:46",
-  "description": "## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.18/patches-1.1.0-dev.18.mpp",
+  "created_at": "2026-12-19T04:54:05",
+  "description": "## [1.1.0-dev.19](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.18...v1.1.0-dev.19) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** make RemoveBottomBlockPatch update-proof with dynamic fingerprints ([850bb1c](https://github.com/ireetul/Bare-Patches/commit/850bb1c109c86fdafccec6f2d0b0ef0e3db2e4d1))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.19/patches-1.1.0-dev.19.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.18"
+  "version": "1.1.0-dev.19"
 }
