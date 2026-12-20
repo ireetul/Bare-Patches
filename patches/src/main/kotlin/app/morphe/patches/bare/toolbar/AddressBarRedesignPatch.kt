@@ -29,11 +29,11 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 // -----------------------------------------------------------------------------
 // Tunable visual constants
 // -----------------------------------------------------------------------------
-private const val RESTING_INSET_DP = 26f       // Side inset shortening the resting pill (dp).
-private const val PILL_ELEVATION_DP = 6f       // Floating shadow elevation (dp).
+private const val RESTING_INSET_DP = 26f        // Side inset shortening the resting pill (dp).
+private const val PILL_ELEVATION_DP = 6f        // Floating shadow elevation (dp).
 private const val PILL_CORNER_RADIUS_DP = 1000f // Clamped to height/2 for true circular ends.
-private const val STROKE_WIDTH_DP = 1f         // Pill border thickness (dp).
-private const val BASE_TEXT_PADDING_DP = 10f   // Minimum inner left/right text padding (dp).
+private const val STROKE_WIDTH_DP = 1f          // Pill border thickness (dp).
+private const val OUTER_PILL_PADDING_DP = 14f   // Target inner left/right clearance from pill edges (dp).
 
 // 80% opaque / 20% transparent frosted fill (ARGB 0xCC000000 as signed 32-bit hex).
 private const val DARK_PILL_ALPHA_MASK = "-0x34000000"
@@ -54,6 +54,8 @@ private const val TOOLBAR_PHONE =
     "Lorg/chromium/chrome/browser/toolbar/top/ToolbarPhone;"
 private const val STATUS_ICON_VIEW =
     "Lorg/chromium/chrome/browser/omnibox/status/StatusIconView;"
+private const val STATUS_VIEW =
+    "Lorg/chromium/chrome/browser/omnibox/status/StatusView;"
 private const val URL_BAR =
     "Lorg/chromium/chrome/browser/omnibox/UrlBarApi26;"
 private const val LOCATION_BAR_MODEL =
@@ -78,8 +80,11 @@ private const val APPLY_FROSTED_PILL_METHOD = "morpheApplyFrostedPill"
 private const val APPLY_CORNER_RADIUS_METHOD = "morpheApplyCornerRadius"
 private const val APPLY_CORNER_RADII_METHOD = "morpheApplyCornerRadii"
 private const val FORCE_HIDE_STATUS_ICON_METHOD = "morpheForceHideStatusIcon"
-private const val SYNC_URL_BAR_STYLE_METHOD = "morpheSyncUrlBarStyle"
-private const val APPLY_URL_BAR_STYLE_METHOD = "morpheApplyUrlBarStyle"
+private const val HIDE_STATUS_VIEW_METHOD = "morpheHideStatusView"
+private const val SYNC_URL_BAR_PADDING_METHOD = "morpheSyncUrlBarPadding"
+private const val CLAMP_URL_BAR_SCROLL_METHOD = "morpheClampUrlBarScroll"
+private const val CENTER_URL_BAR_CANVAS_METHOD = "morpheCenterUrlBarCanvas"
+private const val ON_URL_BAR_FOCUS_METHOD = "morpheOnUrlBarFocusChanged"
 private const val ORIG_GET_URL_BAR_DATA_METHOD = "morpheOrigGetUrlBarData"
 private const val APPLY_PAGE_TITLE_METHOD = "morpheApplyPageTitle"
 private const val NOTIFY_URL_ON_TITLE_METHOD = "morpheNotifyUrlOnTitleChanged"
@@ -191,7 +196,7 @@ val addressBarRedesignPatch = bytecodePatch(
         val pillElevationHex = PILL_ELEVATION_DP.toSmaliHex()
         val pillCornerRadiusHex = PILL_CORNER_RADIUS_DP.toSmaliHex()
         val strokeWidthHex = STROKE_WIDTH_DP.toSmaliHex()
-        val basePaddingHex = BASE_TEXT_PADDING_DP.toSmaliHex()
+        val outerPaddingHex = OUTER_PILL_PADDING_DP.toSmaliHex()
 
         // =====================================================================
         // MODULE 1: Floating pill geometry, shorter width, hairline & unclipping
@@ -949,8 +954,11 @@ val addressBarRedesignPatch = bytecodePatch(
         }
 
         // =====================================================================
-        // MODULE 3: Hide website icon/logo + kill Chromium's placeholder Space
+        // MODULE 3 (v2): Hide all omnibox icons (StatusIconView + Bare's
+        //                StatusView.t favicon) and collapse StatusView to 0px
         // =====================================================================
+
+        // 3a. StatusIconView (typing-mode icon + placeholder Space)
         val statusIconClass = mutableClassDefBy(STATUS_ICON_VIEW)
         val statusIconChildField = statusIconClass.fields.firstOrNull {
             it.type == "Landroid/view/View;"
@@ -981,9 +989,9 @@ val addressBarRedesignPatch = bytecodePatch(
             ""
         }
 
-        val existingStatusMethods = statusIconClass.methods.toList()
+        val existingStatusIconMethods = statusIconClass.methods.toList()
 
-        val forceHideStatusHelper = MutableMethod(
+        val forceHideStatusIconHelper = MutableMethod(
             ImmutableMethod(
                 STATUS_ICON_VIEW,
                 FORCE_HIDE_STATUS_ICON_METHOD,
@@ -1000,7 +1008,7 @@ val addressBarRedesignPatch = bytecodePatch(
                 ),
             ),
         )
-        forceHideStatusHelper.addInstructionsWithLabels(
+        forceHideStatusIconHelper.addInstructionsWithLabels(
             0,
             """
                 const/16 v0, 0x8
@@ -1010,41 +1018,38 @@ val addressBarRedesignPatch = bytecodePatch(
                 nop
             """.trimIndent(),
         )
-        statusIconClass.methods.add(forceHideStatusHelper)
+        statusIconClass.methods.add(forceHideStatusIconHelper)
 
-        val forceHideSmali = "$STATUS_ICON_VIEW->$FORCE_HIDE_STATUS_ICON_METHOD()V"
+        val forceHideStatusIconSmali = "$STATUS_ICON_VIEW->$FORCE_HIDE_STATUS_ICON_METHOD()V"
 
-        // Hook onFinishInflate() right before return-void so q and r are already bound.
-        val statusInflate = existingStatusMethods.firstOrNull {
+        val statusIconInflate = existingStatusIconMethods.firstOrNull {
             it.name == "onFinishInflate" && it.parameterTypes.isEmpty() && it.returnType == "V"
         }
-        if (statusInflate != null) {
-            val insns = statusInflate.implementation?.instructions
+        if (statusIconInflate != null) {
+            val insns = statusIconInflate.implementation?.instructions
                 ?: throw PatchException("$STATUS_ICON_VIEW.onFinishInflate has no implementation.")
             val retIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
             if (retIdx >= 0) {
-                val thisReg = statusInflate.thisParamRegister()
-                statusInflate.addInstructions(retIdx, invokeDirect1(thisReg, forceHideSmali))
+                val thisReg = statusIconInflate.thisParamRegister()
+                statusIconInflate.addInstructions(retIdx, invokeDirect1(thisReg, forceHideStatusIconSmali))
             }
         }
 
-        // Hook setVisibility(I)V to keep StatusIconView, icon (q), and Space (r) all GONE.
-        val statusSetVis = existingStatusMethods.firstOrNull {
+        val statusIconSetVis = existingStatusIconMethods.firstOrNull {
             it.name == "setVisibility" && it.parameterTypes == listOf("I") && it.returnType == "V"
         }
-        if (statusSetVis != null) {
-            val thisReg = statusSetVis.thisParamRegister()
-            statusSetVis.addInstructions(
+        if (statusIconSetVis != null) {
+            val thisReg = statusIconSetVis.thisParamRegister()
+            statusIconSetVis.addInstructions(
                 0,
                 """
-                    ${invokeDirect1(thisReg, forceHideSmali)}
+                    ${invokeDirect1(thisReg, forceHideStatusIconSmali)}
                     return-void
                 """.trimIndent(),
             )
         }
 
-        // Hook any (Z)V visibility toggle (e.g. a(Z)) calling super.setVisibility(I)V.
-        for (method in existingStatusMethods) {
+        for (method in existingStatusIconMethods) {
             if (method.parameterTypes != listOf("Z") || method.returnType != "V") continue
             val callsSuperSetVis = method.implementation?.instructions?.any { insn ->
                 (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
@@ -1057,286 +1062,40 @@ val addressBarRedesignPatch = bytecodePatch(
                 method.addInstructions(
                     0,
                     """
-                        ${invokeDirect1(thisReg, forceHideSmali)}
+                        ${invokeDirect1(thisReg, forceHideStatusIconSmali)}
                         return-void
                     """.trimIndent(),
                 )
             }
         }
 
-        // =====================================================================
-        // MODULE 4: Exact centered text in UrlBarApi26 (left-aligned on focus)
-        // =====================================================================
-        val urlBarClass = mutableClassDefBy(URL_BAR)
-        val urlBarSuper = urlBarClass.superclass
-            ?: throw PatchException("$URL_BAR has no superclass.")
+        // 3b. StatusView + Bare's custom circular website favicon (StatusView.t, 0x7F0107EB).
+        //     Forcing StatusView itself GONE collapses its ConstraintLayout slot to 0px and
+        //     prevents any child (including StatusView.t when StatusViewBinder updates it)
+        //     from rendering or consuming horizontal space.
+        val statusViewClass = mutableClassDefBy(STATUS_VIEW)
+        val statusViewSuper = statusViewClass.superclass ?: "Landroid/widget/LinearLayout;"
+        val statusViewImageFields = statusViewClass.fields
+            .filter { it.type == "Landroid/widget/ImageView;" }
+            .toList()
 
-        val applyUrlBarStyleHelper = MutableMethod(
-            ImmutableMethod(
-                URL_BAR,
-                APPLY_URL_BAR_STYLE_METHOD,
-                listOf(
-                    ImmutableMethodParameter("Landroid/widget/TextView;", null, null),
-                    ImmutableMethodParameter("Z", null, null),
-                ),
-                "V",
-                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                ImmutableMethodImplementation(
-                    12,
-                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-                    null,
-                    null,
-                ),
-            ),
-        )
-        applyUrlBarStyleHelper.addInstructionsWithLabels(
-            0,
-            """
-                if-eqz p0, :done
+        val existingStatusViewMethods = statusViewClass.methods.toList()
 
-                invoke-virtual { p0 }, Landroid/view/View;->getResources()Landroid/content/res/Resources;
-                move-result-object v0
-                invoke-virtual { v0 }, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
-                move-result-object v0
-                iget v0, v0, Landroid/util/DisplayMetrics;->density:F
-                const v1, $basePaddingHex
-                mul-float/2addr v0, v1
-                invoke-static { v0 }, Ljava/lang/Math;->round(F)I
-                move-result v0
-
-                if-eqz p1, :unfocused
-
-                const v1, 0x800013
-                invoke-virtual { p0 }, Landroid/widget/TextView;->getGravity()I
-                move-result v2
-                if-eq v2, v1, :focused_align
-                invoke-virtual { p0, v1 }, Landroid/widget/TextView;->setGravity(I)V
-                :focused_align
-                const/4 v1, 0x5
-                invoke-virtual { p0 }, Landroid/view/View;->getTextAlignment()I
-                move-result v2
-                if-eq v2, v1, :focused_pad
-                invoke-virtual { p0, v1 }, Landroid/view/View;->setTextAlignment(I)V
-                :focused_pad
-                move v1, v0
-                move v2, v0
-                goto :apply_padding
-
-                :unfocused
-                const/16 v1, 0x11
-                invoke-virtual { p0 }, Landroid/widget/TextView;->getGravity()I
-                move-result v2
-                if-eq v2, v1, :unfocused_align
-                invoke-virtual { p0, v1 }, Landroid/widget/TextView;->setGravity(I)V
-                :unfocused_align
-                const/4 v1, 0x4
-                invoke-virtual { p0 }, Landroid/view/View;->getTextAlignment()I
-                move-result v2
-                if-eq v2, v1, :unfocused_scroll
-                invoke-virtual { p0, v1 }, Landroid/view/View;->setTextAlignment(I)V
-                :unfocused_scroll
-                invoke-virtual { p0 }, Landroid/view/View;->getScrollX()I
-                move-result v1
-                if-eqz v1, :unfocused_pad
-                const/4 v1, 0x0
-                invoke-virtual { p0, v1 }, Landroid/view/View;->setScrollX(I)V
-
-                :unfocused_pad
-                move v1, v0
-                move v2, v0
-
-                invoke-virtual { p0 }, Landroid/view/View;->getWidth()I
-                move-result v3
-                if-lez v3, :apply_padding
-
-                invoke-virtual { p0 }, Landroid/view/View;->getParent()Landroid/view/ViewParent;
-                move-result-object v4
-                instance-of v5, v4, Landroid/view/View;
-                if-eqz v5, :apply_padding
-                check-cast v4, Landroid/view/View;
-                invoke-virtual { v4 }, Landroid/view/View;->getWidth()I
-                move-result v4
-                if-lez v4, :apply_padding
-
-                invoke-virtual { p0 }, Landroid/view/View;->getLeft()I
-                move-result v5
-                invoke-virtual { p0 }, Landroid/view/View;->getRight()I
-                move-result v6
-                sub-int v6, v4, v6
-                if-gez v6, :right_gap_ok
-                const/4 v6, 0x0
-                :right_gap_ok
-
-                div-int/lit8 v7, v3, 0x2
-                add-int v8, v0, v0
-                sub-int/2addr v7, v8
-                if-gez v7, :max_extra_ok
-                const/4 v7, 0x0
-                :max_extra_ok
-
-                sub-int v8, v6, v5
-                if-lez v8, :check_left_heavier
-                invoke-static { v8, v7 }, Ljava/lang/Math;->min(II)I
-                move-result v8
-                add-int/2addr v1, v8
-                goto :apply_padding
-
-                :check_left_heavier
-                if-gez v8, :apply_padding
-                neg-int v8, v8
-                invoke-static { v8, v7 }, Ljava/lang/Math;->min(II)I
-                move-result v8
-                add-int/2addr v2, v8
-
-                :apply_padding
-                invoke-virtual { p0 }, Landroid/view/View;->getPaddingLeft()I
-                move-result v3
-                invoke-virtual { p0 }, Landroid/view/View;->getPaddingRight()I
-                move-result v4
-                if-ne v3, v1, :do_set_padding
-                if-eq v4, v2, :done
-                :do_set_padding
-                invoke-virtual { p0 }, Landroid/view/View;->getPaddingTop()I
-                move-result v5
-                invoke-virtual { p0 }, Landroid/view/View;->getPaddingBottom()I
-                move-result v6
-                invoke-virtual { p0, v1, v5, v2, v6 }, Landroid/view/View;->setPadding(IIII)V
-
-                :done
-                nop
-            """.trimIndent(),
-        )
-        urlBarClass.methods.add(applyUrlBarStyleHelper)
-
-        val applyStyleSmali = "$URL_BAR->$APPLY_URL_BAR_STYLE_METHOD(Landroid/widget/TextView;Z)V"
-
-        val syncUrlBarStyleHelper = MutableMethod(
-            ImmutableMethod(
-                URL_BAR,
-                SYNC_URL_BAR_STYLE_METHOD,
-                listOf(ImmutableMethodParameter("Landroid/widget/TextView;", null, null)),
-                "V",
-                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                ImmutableMethodImplementation(
-                    2,
-                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-                    null,
-                    null,
-                ),
-            ),
-        )
-        syncUrlBarStyleHelper.addInstructionsWithLabels(
-            0,
-            """
-                if-eqz p0, :done
-                invoke-virtual { p0 }, Landroid/view/View;->isFocused()Z
-                move-result v0
-                invoke-static { p0, v0 }, $applyStyleSmali
-                :done
-                nop
-            """.trimIndent(),
-        )
-        urlBarClass.methods.add(syncUrlBarStyleHelper)
-
-        val syncStyleSmali = "$URL_BAR->$SYNC_URL_BAR_STYLE_METHOD(Landroid/widget/TextView;)V"
-
-        // 4a. UrlBarApi26.onFinishInflate: apply initial centered style after super.onFinishInflate().
-        val urlBarInflate = urlBarClass.methods.firstOrNull {
-            it.name == "onFinishInflate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        // Force StatusView.setVisibility(I)V to always pass View.GONE (0x8).
+        val statusViewSetVis = existingStatusViewMethods.firstOrNull {
+            it.name == "setVisibility" && it.parameterTypes == listOf("I") && it.returnType == "V"
         }
-        if (urlBarInflate != null) {
-            val insns = urlBarInflate.implementation?.instructions
-                ?: throw PatchException("$URL_BAR.onFinishInflate has no implementation.")
-            val superIdx = insns.indexOfFirst { insn ->
-                (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
-                    ((insn as ReferenceInstruction).reference as MethodReference).name == "onFinishInflate"
-            }
-            if (superIdx >= 0) {
-                val thisReg = insns[superIdx].invokeArgRegister(0)
-                urlBarInflate.addInstructions(superIdx + 1, invokeStatic1(thisReg, syncStyleSmali))
-            } else {
-                val thisReg = urlBarInflate.thisParamRegister()
-                urlBarInflate.addInstructions(0, invokeStatic1(thisReg, syncStyleSmali))
-            }
-        }
-
-        // 4b. UrlBarApi26.onFocusChanged: hook at index 0 (before p0 is clobbered later in the method).
-        val urlBarFocus = urlBarClass.methods.firstOrNull {
-            it.name == "onFocusChanged" &&
-                it.parameterTypes == listOf("Z", "I", "Landroid/graphics/Rect;") &&
-                it.returnType == "V"
-        }
-        if (urlBarFocus != null) {
-            val thisReg = urlBarFocus.thisParamRegister()
-            val focusCall = invokeStatic2(thisReg, thisReg + 1, applyStyleSmali)
-                ?: throw PatchException("Non-contiguous parameter registers in $URL_BAR.onFocusChanged.")
-            urlBarFocus.addInstructions(0, focusCall)
-        }
-
-        // 4c. UrlBarApi26.onLayout: equalize left/right visual padding against parent pill width.
-        val urlBarOnLayout = urlBarClass.methods.firstOrNull {
-            it.name == "onLayout" &&
-                it.parameterTypes == listOf("Z", "I", "I", "I", "I") &&
-                it.returnType == "V"
-        }
-        if (urlBarOnLayout != null) {
-            val thisReg = urlBarOnLayout.thisParamRegister()
-            urlBarOnLayout.addInstructions(0, invokeStatic1(thisReg, syncStyleSmali))
+        if (statusViewSetVis != null) {
+            val visReg = statusViewSetVis.thisParamRegister() + 1
+            statusViewSetVis.addInstructions(0, "const/16 v$visReg, 0x8")
         } else {
-            val synthesizedOnLayout = MutableMethod(
+            val synthesizedStatusViewSetVis = MutableMethod(
                 ImmutableMethod(
-                    URL_BAR,
-                    "onLayout",
-                    listOf(
-                        ImmutableMethodParameter("Z", null, null),
-                        ImmutableMethodParameter("I", null, null),
-                        ImmutableMethodParameter("I", null, null),
-                        ImmutableMethodParameter("I", null, null),
-                        ImmutableMethodParameter("I", null, null),
-                    ),
+                    STATUS_VIEW,
+                    "setVisibility",
+                    listOf(ImmutableMethodParameter("I", null, null)),
                     "V",
-                    AccessFlags.PROTECTED.value,
-                    null,
-                    null,
-                    ImmutableMethodImplementation(
-                        6,
-                        listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-                        null,
-                        null,
-                    ),
-                ),
-            )
-            synthesizedOnLayout.addInstructions(
-                0,
-                """
-                    invoke-super/range { p0 .. p5 }, $urlBarSuper->onLayout(ZIIII)V
-                    invoke-static { p0 }, $syncStyleSmali
-                """.trimIndent(),
-            )
-            urlBarClass.methods.add(synthesizedOnLayout)
-        }
-
-        // 4d. UrlBarApi26.onDraw: fast guarded sync in case Chromium resets textAlignment/scrollX.
-        val urlBarOnDraw = urlBarClass.methods.firstOrNull {
-            it.name == "onDraw" &&
-                it.parameterTypes == listOf("Landroid/graphics/Canvas;") &&
-                it.returnType == "V"
-        }
-        if (urlBarOnDraw != null) {
-            val thisReg = urlBarOnDraw.thisParamRegister()
-            urlBarOnDraw.addInstructions(0, invokeStatic1(thisReg, syncStyleSmali))
-        } else {
-            val synthesizedOnDraw = MutableMethod(
-                ImmutableMethod(
-                    URL_BAR,
-                    "onDraw",
-                    listOf(ImmutableMethodParameter("Landroid/graphics/Canvas;", null, null)),
-                    "V",
-                    AccessFlags.PROTECTED.value,
+                    AccessFlags.PUBLIC.value,
                     null,
                     null,
                     ImmutableMethodImplementation(
@@ -1347,14 +1106,546 @@ val addressBarRedesignPatch = bytecodePatch(
                     ),
                 ),
             )
-            synthesizedOnDraw.addInstructions(
+            synthesizedStatusViewSetVis.addInstructions(
                 0,
                 """
-                    invoke-static { p0 }, $syncStyleSmali
-                    invoke-super { p0, p1 }, $urlBarSuper->onDraw(Landroid/graphics/Canvas;)V
+                    const/16 p1, 0x8
+                    invoke-super { p0, p1 }, $statusViewSuper->setVisibility(I)V
                 """.trimIndent(),
             )
-            urlBarClass.methods.add(synthesizedOnDraw)
+            statusViewClass.methods.add(synthesizedStatusViewSetVis)
+        }
+
+        // Zero out all ImageViews inside StatusView (s & Bare's circular favicon t)
+        // and collapse StatusView itself to GONE in onFinishInflate().
+        val hideStatusViewImagesBlock = buildString {
+            statusViewImageFields.forEachIndexed { idx, field ->
+                appendLine("iget-object v0, p0, ${field.toSmali()}")
+                appendLine("if-eqz v0, :skip_sv_img_$idx")
+                appendLine("invoke-virtual { v0, v2 }, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V")
+                appendLine("invoke-virtual { v0, v1 }, Landroid/view/View;->setAlpha(F)V")
+                appendLine("invoke-virtual { v0, v3 }, Landroid/widget/ImageView;->setVisibility(I)V")
+                appendLine("invoke-virtual { v0 }, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup\$LayoutParams;")
+                appendLine("move-result-object v0")
+                appendLine("if-eqz v0, :skip_sv_img_$idx")
+                appendLine("iput v1, v0, Landroid/view/ViewGroup\$LayoutParams;->width:I")
+                appendLine("iput v1, v0, Landroid/view/ViewGroup\$LayoutParams;->height:I")
+                appendLine("instance-of v4, v0, Landroid/view/ViewGroup\$MarginLayoutParams;")
+                appendLine("if-eqz v4, :skip_sv_img_$idx")
+                appendLine("check-cast v0, Landroid/view/ViewGroup\$MarginLayoutParams;")
+                appendLine("iput v1, v0, Landroid/view/ViewGroup\$MarginLayoutParams;->leftMargin:I")
+                appendLine("iput v1, v0, Landroid/view/ViewGroup\$MarginLayoutParams;->rightMargin:I")
+                appendLine("invoke-virtual { v0, v1 }, Landroid/view/ViewGroup\$MarginLayoutParams;->setMarginStart(I)V")
+                appendLine("invoke-virtual { v0, v1 }, Landroid/view/ViewGroup\$MarginLayoutParams;->setMarginEnd(I)V")
+                appendLine(":skip_sv_img_$idx")
+            }
+        }.trimEnd()
+
+        val hideStatusViewHelper = MutableMethod(
+            ImmutableMethod(
+                STATUS_VIEW,
+                HIDE_STATUS_VIEW_METHOD,
+                listOf(ImmutableMethodParameter(STATUS_VIEW, null, null)),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    6,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        hideStatusViewHelper.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz p0, :done
+                const/4 v1, 0x0
+                const/4 v2, 0x0
+                const/16 v3, 0x8
+                $hideStatusViewImagesBlock
+                invoke-virtual { p0, v3 }, Landroid/view/View;->setVisibility(I)V
+                :done
+                nop
+            """.trimIndent(),
+        )
+        statusViewClass.methods.add(hideStatusViewHelper)
+
+        val hideStatusViewSmali = "$STATUS_VIEW->$HIDE_STATUS_VIEW_METHOD($STATUS_VIEW)V"
+        val statusViewInflate = existingStatusViewMethods.firstOrNull {
+            it.name == "onFinishInflate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: throw PatchException("onFinishInflate()V not found in $STATUS_VIEW.")
+
+        run {
+            val insns = statusViewInflate.implementation?.instructions
+                ?: throw PatchException("$STATUS_VIEW.onFinishInflate has no implementation.")
+            val thisReg = statusViewInflate.thisParamRegister()
+            val returnIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_VOID }.reversed()
+            for (retIdx in returnIndices) {
+                statusViewInflate.addInstructions(retIdx, invokeStatic1(thisReg, hideStatusViewSmali))
+            }
+        }
+
+        // =====================================================================
+        // MODULE 4 (v2): Symmetric outer-edge padding, unfocused scroll clamp,
+        //                and read-only Canvas centering in UrlBarApi26
+        // =====================================================================
+        val urlBarClass = mutableClassDefBy(URL_BAR)
+
+        // 4a. Helper: symmetric 14dp outer-edge clearance (accounts for layout_goneMarginEnd
+        //     and visible right-side buttons; guarded to prevent layout loops).
+        val syncPaddingHelper = MutableMethod(
+            ImmutableMethod(
+                URL_BAR,
+                SYNC_URL_BAR_PADDING_METHOD,
+                listOf(ImmutableMethodParameter(URL_BAR, null, null)),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    9,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        syncPaddingHelper.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz p0, :done
+                invoke-virtual { p0 }, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+                move-result-object v0
+                invoke-virtual { v0 }, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+                move-result-object v0
+                iget v0, v0, Landroid/util/DisplayMetrics;->density:F
+                const v1, $outerPaddingHex
+                mul-float/2addr v0, v1
+                invoke-static { v0 }, Ljava/lang/Math;->round(F)I
+                move-result v0
+
+                invoke-virtual { p0 }, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+                move-result-object v1
+                instance-of v2, v1, Landroid/view/View;
+                if-eqz v2, :done
+                check-cast v1, Landroid/view/View;
+                invoke-virtual { v1 }, Landroid/view/View;->getWidth()I
+                move-result v1
+                if-lez v1, :done
+
+                invoke-virtual { p0 }, Landroid/view/View;->getLeft()I
+                move-result v2
+                if-gez v2, :left_ok
+                const/4 v2, 0x0
+                :left_ok
+
+                invoke-virtual { p0 }, Landroid/view/View;->getRight()I
+                move-result v3
+                sub-int v3, v1, v3
+                if-gez v3, :right_ok
+                const/4 v3, 0x0
+                :right_ok
+
+                sub-int v2, v0, v2
+                if-gez v2, :pad_l_ok
+                const/4 v2, 0x0
+                :pad_l_ok
+
+                sub-int v3, v0, v3
+                if-gez v3, :pad_r_ok
+                const/4 v3, 0x0
+                :pad_r_ok
+
+                invoke-virtual { p0 }, Landroid/view/View;->getPaddingLeft()I
+                move-result v4
+                invoke-virtual { p0 }, Landroid/view/View;->getPaddingRight()I
+                move-result v5
+                if-ne v4, v2, :apply_pad
+                if-eq v5, v3, :done
+
+                :apply_pad
+                invoke-virtual { p0 }, Landroid/view/View;->getPaddingTop()I
+                move-result v6
+                invoke-virtual { p0 }, Landroid/view/View;->getPaddingBottom()I
+                move-result v7
+                invoke-virtual { p0, v2, v6, v3, v7 }, Landroid/view/View;->setPadding(IIII)V
+
+                :done
+                nop
+            """.trimIndent(),
+        )
+        urlBarClass.methods.add(syncPaddingHelper)
+
+        val syncPaddingSmali = "$URL_BAR->$SYNC_URL_BAR_PADDING_METHOD($URL_BAR)V"
+
+        // 4b. Helper: clamp scrollX to 0 when unfocused inside UrlBarApi26.l(IZ)V
+        //     while letting Bare's Lzyh.r ellipsis pass complete untouched.
+        val clampScrollHelper = MutableMethod(
+            ImmutableMethod(
+                URL_BAR,
+                CLAMP_URL_BAR_SCROLL_METHOD,
+                listOf(
+                    ImmutableMethodParameter("Landroid/view/View;", null, null),
+                    ImmutableMethodParameter("I", null, null),
+                    ImmutableMethodParameter("I", null, null),
+                ),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    4,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        clampScrollHelper.addInstructionsWithLabels(
+            0,
+            """
+                invoke-virtual { p0 }, Landroid/view/View;->hasFocus()Z
+                move-result v0
+                if-nez v0, :do_scroll
+                const/4 p1, 0x0
+                :do_scroll
+                invoke-virtual { p0, p1, p2 }, Landroid/view/View;->scrollTo(II)V
+            """.trimIndent(),
+        )
+        urlBarClass.methods.add(clampScrollHelper)
+
+        val clampScrollSmali = "$URL_BAR->$CLAMP_URL_BAR_SCROLL_METHOD(Landroid/view/View;II)V"
+
+        // 4c. Helper: read-only Canvas centering inside UrlBarApi26.onDraw(Canvas).
+        //     Leaves UrlBarApi26 in native Gravity.START + horizontallyScrolling = true
+        //     (zero 1M-pixel blank-text bug) and centers both page titles and NTP hint.
+        val centerCanvasHelper = MutableMethod(
+            ImmutableMethod(
+                URL_BAR,
+                CENTER_URL_BAR_CANVAS_METHOD,
+                listOf(
+                    ImmutableMethodParameter(URL_BAR, null, null),
+                    ImmutableMethodParameter("Landroid/graphics/Canvas;", null, null),
+                ),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    13,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        centerCanvasHelper.addInstructionsWithLabels(
+            0,
+            """
+                invoke-virtual { p0 }, Landroid/view/View;->hasFocus()Z
+                move-result v0
+                if-nez v0, :done
+
+                invoke-virtual { p0 }, Landroid/view/View;->getScrollX()I
+                move-result v0
+                if-nez v0, :done
+
+                invoke-virtual { p0 }, Landroid/view/View;->getWidth()I
+                move-result v0
+                if-lez v0, :done
+
+                invoke-virtual { p0 }, Landroid/widget/TextView;->getCompoundPaddingLeft()I
+                move-result v1
+                invoke-virtual { p0 }, Landroid/widget/TextView;->getCompoundPaddingRight()I
+                move-result v2
+
+                sub-int v3, v0, v1
+                sub-int v3, v3, v2
+                if-lez v3, :done
+
+                int-to-float v4, v1
+                sub-int v5, v0, v2
+                int-to-float v5, v5
+                int-to-float v3, v3
+
+                invoke-virtual { p0 }, Landroid/widget/TextView;->length()I
+                move-result v6
+                if-lez v6, :measure_hint
+
+                invoke-virtual { p0 }, Landroid/widget/TextView;->getLayout()Landroid/text/Layout;
+                move-result-object v6
+                if-eqz v6, :done
+                invoke-virtual { v6 }, Landroid/text/Layout;->getLineCount()I
+                move-result v7
+                if-lez v7, :done
+
+                const/4 v8, 0x0
+                invoke-virtual { v6, v8 }, Landroid/text/Layout;->getLineLeft(I)F
+                move-result v7
+                invoke-virtual { v6, v8 }, Landroid/text/Layout;->getLineRight(I)F
+                move-result v8
+
+                add-float v6, v4, v7
+                add-float v7, v4, v8
+                goto :have_bounds
+
+                :measure_hint
+                invoke-virtual { p0 }, Landroid/widget/TextView;->getHint()Ljava/lang/CharSequence;
+                move-result-object v6
+                if-eqz v6, :done
+                invoke-interface { v6 }, Ljava/lang/CharSequence;->length()I
+                move-result v7
+                if-lez v7, :done
+
+                invoke-virtual { p0 }, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v8
+                if-eqz v8, :done
+                const/4 v9, 0x0
+                invoke-virtual { v8, v6, v9, v7 }, Landroid/graphics/Paint;->measureText(Ljava/lang/CharSequence;II)F
+                move-result v8
+
+                invoke-virtual { p0 }, Landroid/view/View;->getLayoutDirection()I
+                move-result v9
+                const/4 v10, 0x1
+                if-ne v9, v10, :ltr_hint
+                sub-float v6, v5, v8
+                move v7, v5
+                goto :have_bounds
+
+                :ltr_hint
+                move v6, v4
+                add-float v7, v4, v8
+
+                :have_bounds
+                sub-float v8, v7, v6
+                const/4 v9, 0x0
+                cmpl-float v10, v8, v9
+                if-lez v10, :done
+
+                cmpl-float v10, v8, v3
+                if-gez v10, :done
+
+                cmpg-float v10, v6, v9
+                if-ltz v10, :done
+                int-to-float v10, v0
+                cmpl-float v10, v6, v10
+                if-gtz v10, :done
+
+                const/high16 v9, 0x3f000000
+                int-to-float v8, v0
+                mul-float/2addr v8, v9
+
+                invoke-virtual { p0 }, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+                move-result-object v10
+                instance-of v1, v10, Landroid/view/View;
+                if-eqz v1, :have_target
+                check-cast v10, Landroid/view/View;
+                invoke-virtual { v10 }, Landroid/view/View;->getWidth()I
+                move-result v1
+                if-lez v1, :have_target
+                int-to-float v8, v1
+                mul-float/2addr v8, v9
+                invoke-virtual { p0 }, Landroid/view/View;->getLeft()I
+                move-result v1
+                int-to-float v1, v1
+                sub-float/2addr v8, v1
+                invoke-virtual { p0 }, Landroid/view/View;->getTranslationX()F
+                move-result v1
+                sub-float/2addr v8, v1
+
+                :have_target
+                add-float v1, v6, v7
+                mul-float/2addr v1, v9
+                sub-float/2addr v8, v1
+
+                sub-float v1, v4, v6
+                sub-float v2, v5, v7
+                cmpl-float v10, v1, v2
+                if-gtz v10, :done
+
+                cmpg-float v10, v8, v1
+                if-gez v10, :check_max
+                move v8, v1
+                goto :apply_tx
+
+                :check_max
+                cmpl-float v10, v8, v2
+                if-lez v10, :apply_tx
+                move v8, v2
+
+                :apply_tx
+                const/4 v9, 0x0
+                cmpl-float v10, v8, v9
+                if-eqz v10, :done
+                invoke-virtual { p1, v8, v9 }, Landroid/graphics/Canvas;->translate(FF)V
+
+                :done
+                nop
+            """.trimIndent(),
+        )
+        urlBarClass.methods.add(centerCanvasHelper)
+
+        val centerCanvasSmali =
+            "$URL_BAR->$CENTER_URL_BAR_CANVAS_METHOD(${URL_BAR}Landroid/graphics/Canvas;)V"
+
+        // 4d. Helper: reset scroll & refresh frame 1 on focus transitions.
+        val onFocusHelper = MutableMethod(
+            ImmutableMethod(
+                URL_BAR,
+                ON_URL_BAR_FOCUS_METHOD,
+                listOf(
+                    ImmutableMethodParameter(URL_BAR, null, null),
+                    ImmutableMethodParameter("Z", null, null),
+                ),
+                "V",
+                AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        onFocusHelper.addInstructionsWithLabels(
+            0,
+            """
+                if-nez p1, :sync
+                const/4 v0, 0x0
+                invoke-virtual { p0, v0, v0 }, Landroid/view/View;->scrollTo(II)V
+                :sync
+                invoke-static { p0 }, $syncPaddingSmali
+                invoke-virtual { p0 }, Landroid/view/View;->invalidate()V
+            """.trimIndent(),
+        )
+        urlBarClass.methods.add(onFocusHelper)
+
+        val onFocusSmali = "$URL_BAR->$ON_URL_BAR_FOCUS_METHOD(${URL_BAR}Z)V"
+
+        // 4e. Hook UrlBarApi26.layout(IIII)V -> sync symmetric 14dp padding after layout.
+        val urlBarLayout = urlBarClass.methods.firstOrNull {
+            it.name == "layout" &&
+                it.parameterTypes == listOf("I", "I", "I", "I") &&
+                it.returnType == "V"
+        } ?: throw PatchException("layout(IIII)V not found in $URL_BAR.")
+
+        run {
+            val insns = urlBarLayout.implementation?.instructions
+                ?: throw PatchException("$URL_BAR.layout has no implementation.")
+            val thisReg = urlBarLayout.thisParamRegister()
+            val returnIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_VOID }.reversed()
+            for (retIdx in returnIndices) {
+                urlBarLayout.addInstructions(retIdx, invokeStatic1(thisReg, syncPaddingSmali))
+            }
+        }
+
+        // 4f. Hook UrlBarApi26.l(IZ)V -> preserve Bare's Lzyh.r ellipsis, clamp unfocused scrollTo to 0.
+        val scrollDisplayTextMethod = urlBarClass.methods.firstOrNull { m ->
+            if (m.parameterTypes != listOf("I", "Z") || m.returnType != "V") return@firstOrNull false
+            val insns = m.implementation?.instructions ?: return@firstOrNull false
+            var hasEllipsize = false
+            var hasScrollTo = false
+            for (insn in insns) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass == "Landroid/text/TextUtils;" && ref.name == "ellipsize") {
+                    hasEllipsize = true
+                }
+                if (ref.name == "scrollTo" && ref.parameterTypes == listOf("I", "I")) {
+                    hasScrollTo = true
+                }
+            }
+            hasEllipsize && hasScrollTo
+        } ?: throw PatchException("scrollDisplayText(IZ)V not found in $URL_BAR.")
+
+        run {
+            val insns = scrollDisplayTextMethod.implementation?.instructions
+                ?: throw PatchException("$URL_BAR.${scrollDisplayTextMethod.name} has no implementation.")
+            for (idx in insns.indices.reversed()) {
+                val insn = insns[idx]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                    continue
+                }
+                val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: continue
+                if (ref.name != "scrollTo" || ref.parameterTypes != listOf("I", "I")) continue
+
+                when (insn) {
+                    is FiveRegisterInstruction -> scrollDisplayTextMethod.replaceInstruction(
+                        idx,
+                        "invoke-static { v${insn.registerC}, v${insn.registerD}, v${insn.registerE} }, $clampScrollSmali",
+                    )
+                    is RegisterRangeInstruction -> {
+                        val endReg = insn.startRegister + insn.registerCount - 1
+                        scrollDisplayTextMethod.replaceInstruction(
+                            idx,
+                            "invoke-static/range { v${insn.startRegister} .. v$endReg }, $clampScrollSmali",
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4g. Hook UrlBarApi26.onDraw(Canvas) -> translate canvas right before super.onDraw(canvas)
+        //     (strictly inside save/clipRect/restore and after Bare's Lpd1 download-overlay guard).
+        val urlBarOnDraw = urlBarClass.methods.firstOrNull {
+            it.name == "onDraw" &&
+                it.parameterTypes == listOf("Landroid/graphics/Canvas;") &&
+                it.returnType == "V"
+        } ?: throw PatchException("onDraw(Canvas)V not found in $URL_BAR.")
+
+        run {
+            val insns = urlBarOnDraw.implementation?.instructions
+                ?: throw PatchException("$URL_BAR.onDraw has no implementation.")
+            val superDrawIdx = insns.indexOfFirst { insn ->
+                (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+                    ((insn as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
+                        ref.name == "onDraw" && ref.parameterTypes == listOf("Landroid/graphics/Canvas;")
+                    } == true
+            }
+            if (superDrawIdx < 0) {
+                throw PatchException("super.onDraw(Canvas) not found in $URL_BAR.onDraw.")
+            }
+            val superDrawInsn = insns[superDrawIdx]
+            val reg0 = superDrawInsn.invokeArgRegister(0)
+            val reg1 = superDrawInsn.invokeArgRegister(1)
+            val centerCall = invokeStatic2(reg0, reg1, centerCanvasSmali)
+                ?: throw PatchException("Unexpected high registers in $URL_BAR.onDraw.")
+            urlBarOnDraw.addInstructions(superDrawIdx, centerCall)
+        }
+
+        // 4h. Hook UrlBarApi26.onFocusChanged(ZILandroid/graphics/Rect;)V right before p0 is
+        //     overwritten by this.K (after Chromium's n/o/g/setEllipsize/l(IZ) complete).
+        val urlBarFocus = urlBarClass.methods.firstOrNull {
+            it.name == "onFocusChanged" &&
+                it.parameterTypes == listOf("Z", "I", "Landroid/graphics/Rect;") &&
+                it.returnType == "V"
+        } ?: throw PatchException("onFocusChanged(Z,I,Rect)V not found in $URL_BAR.")
+
+        run {
+            val insns = urlBarFocus.implementation?.instructions
+                ?: throw PatchException("$URL_BAR.onFocusChanged has no implementation.")
+            val thisReg = urlBarFocus.thisParamRegister()
+            val focusedReg = thisReg + 1
+            val focusCall = invokeStatic2(thisReg, focusedReg, onFocusSmali)
+                ?: throw PatchException("Non-contiguous parameter registers in $URL_BAR.onFocusChanged.")
+
+            val clobberIdx = insns.indexOfLast { insn ->
+                insn.opcode == Opcode.IGET_OBJECT &&
+                    insn is TwoRegisterInstruction &&
+                    insn.registerA == thisReg &&
+                    insn.registerB == thisReg &&
+                    ((insn as ReferenceInstruction).reference as? FieldReference)?.definingClass == URL_BAR
+            }
+            val insertIdx = if (clobberIdx >= 0) {
+                clobberIdx
+            } else {
+                insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            }
+            urlBarFocus.addInstructions(insertIdx, focusCall)
         }
 
         // =====================================================================
