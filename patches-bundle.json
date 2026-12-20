@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T11:23:21",
-  "description": "## [1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.29...v1.1.0-dev.30) (2026-12-20)\n\n### ✨ New Features\n\n* **bare-ui:** Add non-blocking context menu patch ([fcdb857](https://github.com/ireetul/Bare-Patches/commit/fcdb8578968331a318a05d0461c22826564b1f72))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.30/patches-1.1.0-dev.30.mpp",
+  "created_at": "2026-12-20T11:59:56",
+  "description": "## [1.1.0-dev.31](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.30...v1.1.0-dev.31) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-ui:** Redesign long-press menu to use frosted pill ([1d09883](https://github.com/ireetul/Bare-Patches/commit/1d09883ed9e592f7b7cc93588a692f0ad2552df5))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.31/patches-1.1.0-dev.31.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.30"
+  "version": "1.1.0-dev.31"
 }
