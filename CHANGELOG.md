@@ -1,3 +1,10 @@
+## [1.1.0-dev.25](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.24...v1.1.0-dev.25) (2026-12-20)
+
+### ✨ New Features
+
+* **quickdic:** Add Enable immersive mode patch ([10dab95](https://github.com/ireetul/Bare-Patches/commit/10dab95d3e3080c35038665d066dd0fbc81d60c5))
+* **quickdic:** Add Enable immersive mode patch ([26d7caf](https://github.com/ireetul/Bare-Patches/commit/26d7cafc7500e0c1f51597d148f0b507ff38578d))
+
 ## [1.1.0-dev.24](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.23...v1.1.0-dev.24) (2026-12-19)
 
 ### ✨ New Features
