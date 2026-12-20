@@ -1,3 +1,9 @@
+## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** hide resting site favicon and fix address bar text centering ([4700506](https://github.com/ireetul/Bare-Patches/commit/47005060d94b544244a079e8bc14db4cc213ce20))
+
 ## [1.1.0-dev.25](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.24...v1.1.0-dev.25) (2026-12-20)
 
 ### ✨ New Features
