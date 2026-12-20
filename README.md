@@ -11,11 +11,11 @@ Patches such as always on immersive mode (also the weird solid block at status b
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/releases/tag/v1.1.0-dev.29)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/releases/tag/v1.1.0-dev.30)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Bare Browser**](PATCHES.md#bare-browser-orgbarebrowser) | 7 | — | [`org.barebrowser`](https://play.google.com/store/apps/details?id=org.barebrowser) |
+| 1 | [**Bare Browser**](PATCHES.md#bare-browser-orgbarebrowser) | 8 | — | [`org.barebrowser`](https://play.google.com/store/apps/details?id=org.barebrowser) |
 | 2 | [**QuickDic**](PATCHES.md#quickdic-dereimardoeffingerquickdic) | 1 | — | [`de.reimardoeffinger.quickdic`](https://play.google.com/store/apps/details?id=de.reimardoeffinger.quickdic) |
 | 3 | [**Universal**](PATCHES.md#universal) | 3 | — | — |
 <!-- PATCHES_END -->

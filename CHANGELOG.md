@@ -1,3 +1,9 @@
+## [1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.29...v1.1.0-dev.30) (2026-12-20)
+
+### ✨ New Features
+
+* **bare-ui:** Add non-blocking context menu patch ([fcdb857](https://github.com/ireetul/Bare-Patches/commit/fcdb8578968331a318a05d0461c22826564b1f72))
+
 ## [1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.28...v1.1.0-dev.29) (2026-12-20)
 
 ### 🐛 Bug Fixes
