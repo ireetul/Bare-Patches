@@ -1,3 +1,9 @@
+## [1.1.0-dev.28](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.27...v1.1.0-dev.28) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor asset handling in RemoveBlueTouchIndicatorPatch ([ec62032](https://github.com/ireetul/Bare-Patches/commit/ec62032e19588bf8f53e502032eb0f725691b8b2))
+
 ## [1.1.0-dev.27](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.26...v1.1.0-dev.27) (2026-12-20)
 
 ### ✨ New Features
