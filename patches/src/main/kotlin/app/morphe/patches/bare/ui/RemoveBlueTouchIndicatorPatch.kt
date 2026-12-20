@@ -206,33 +206,38 @@ val removeBlueTouchIndicatorPatch = rawResourcePatch(
     )
 
     execute {
-        val assetsDir = get("assets", copy = false)
-        if (!assetsDir.isDirectory) {
-            throw PatchException("APK assets directory not found.")
-        }
+        val pakPaths = decode("assets/resources.pak*")
+            .ifEmpty {
+                // Fallback if an older patcher extracted assets/ upfront.
+                val assetsDir = get("assets", copy = false)
+                if (assetsDir.isDirectory) {
+                    assetsDir.listFiles()
+                        ?.filter { it.isFile && it.name.startsWith("resources.pak") }
+                        ?.map { "assets/${it.name}" }
+                        .orEmpty()
+                } else {
+                    emptyList()
+                }
+            }
+            .sorted()
 
-        val pakFileNames = assetsDir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith("resources.pak") }
-            ?.map { it.name }
-            ?.sorted()
-            .orEmpty()
-
-        if (pakFileNames.isEmpty()) {
+        if (pakPaths.isEmpty()) {
             throw PatchException("No assets/resources.pak* file found in Bare Browser APK.")
         }
 
         var patchedCount = 0
-        for (pakName in pakFileNames) {
-            val originalBytes = get("assets/$pakName", copy = false).readBytes()
+        for (pakPath in pakPaths) {
+            val pakName = pakPath.substringAfterLast('/')
+            val originalBytes = get(pakPath, copy = false).readBytes()
             val patchedBytes = patchResourcesPak(originalBytes, pakName) ?: continue
 
-            get("assets/$pakName", copy = true).writeBytes(patchedBytes)
+            get(pakPath, copy = true).writeBytes(patchedBytes)
             patchedCount++
         }
 
         if (patchedCount == 0) {
             throw PatchException(
-                "Blink's html.css was not found in ${pakFileNames.joinToString()}. " +
+                "Blink's html.css was not found in ${pakPaths.joinToString()}. " +
                     "A newer Chromium build may have changed its format or compression.",
             )
         }
