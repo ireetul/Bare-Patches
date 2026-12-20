@@ -1,3 +1,9 @@
+## [1.1.0-dev.31](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.30...v1.1.0-dev.31) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Redesign long-press menu to use frosted pill ([1d09883](https://github.com/ireetul/Bare-Patches/commit/1d09883ed9e592f7b7cc93588a692f0ad2552df5))
+
 ## [1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.29...v1.1.0-dev.30) (2026-12-20)
 
 ### ✨ New Features
