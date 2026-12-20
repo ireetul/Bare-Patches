@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T09:54:15",
-  "description": "## [1.1.0-dev.28](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.27...v1.1.0-dev.28) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-ui:** Refactor asset handling in RemoveBlueTouchIndicatorPatch ([ec62032](https://github.com/ireetul/Bare-Patches/commit/ec62032e19588bf8f53e502032eb0f725691b8b2))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.28/patches-1.1.0-dev.28.mpp",
+  "created_at": "2026-12-20T10:35:34",
+  "description": "## [1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.28...v1.1.0-dev.29) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-ui:** Refactor compression handling to include Brotli support ([a89fc50](https://github.com/ireetul/Bare-Patches/commit/a89fc5095d325b0309d0cda397625333be5d205b))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.29/patches-1.1.0-dev.29.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.28"
+  "version": "1.1.0-dev.29"
 }
