@@ -1,3 +1,9 @@
+## [1.1.0-dev.27](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.26...v1.1.0-dev.27) (2026-12-20)
+
+### ✨ New Features
+
+* **bare-ui:** add remove blue touch indicator patch ([489c973](https://github.com/ireetul/Bare-Patches/commit/489c9738639b8638ac7fa4ce0c55a48efd667996))
+
 ## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)
 
 ### 🐛 Bug Fixes
