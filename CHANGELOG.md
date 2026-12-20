@@ -1,3 +1,9 @@
+## [1.1.0-dev.32](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.31...v1.1.0-dev.32) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor LongPressMenuRedesignPatch for clarity and efficiency ([f211b7d](https://github.com/ireetul/Bare-Patches/commit/f211b7d5e20a49ece65878d08e3f6c4ba3070981))
+
 ## [1.1.0-dev.31](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.30...v1.1.0-dev.31) (2026-12-20)
 
 ### 🐛 Bug Fixes
