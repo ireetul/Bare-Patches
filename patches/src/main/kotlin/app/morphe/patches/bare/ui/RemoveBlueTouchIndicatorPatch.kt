@@ -3,6 +3,7 @@ package app.morphe.patches.bare.ui
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
+import org.brotli.dec.BrotliInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -19,6 +20,10 @@ private const val PAK_ALIAS_ENTRY_SIZE = 4
 private const val GZIP_MAGIC_0: Byte = 0x1F
 private const val GZIP_MAGIC_1: Byte = 0x8B.toByte()
 
+private const val BROTLI_MAGIC_0: Byte = 0x1E
+private const val BROTLI_MAGIC_1: Byte = 0x9B.toByte()
+private const val BROTLI_HEADER_SIZE = 8 // 2-byte magic + 6-byte little-endian uncompressed size
+
 private const val XHTML_NAMESPACE_URL = "http://www.w3.org/1999/xhtml"
 private const val PATCH_MARKER = "/* morphe:remove-blue-touch-indicator */"
 private const val TAP_HIGHLIGHT_RULE =
@@ -31,12 +36,17 @@ private data class PakMatch(
     val entryIndex: Int,
     val startOffset: Int,
     val endOffset: Int,
-    val wasGzipped: Boolean,
+    val wasCompressed: Boolean,
     val cssText: String,
 )
 
 private fun isGzipped(bytes: ByteArray, start: Int, end: Int): Boolean =
     (end - start) >= 2 && bytes[start] == GZIP_MAGIC_0 && bytes[start + 1] == GZIP_MAGIC_1
+
+private fun isBrotli(bytes: ByteArray, start: Int, end: Int): Boolean =
+    (end - start) > BROTLI_HEADER_SIZE &&
+        bytes[start] == BROTLI_MAGIC_0 &&
+        bytes[start + 1] == BROTLI_MAGIC_1
 
 private fun looksLikePlainCss(bytes: ByteArray, start: Int, end: Int): Boolean {
     var i = start
@@ -64,6 +74,17 @@ private fun gunzipOrNull(bytes: ByteArray, start: Int, length: Int): String? =
             stream.readBytes().toString(Charsets.UTF_8)
         }
     } catch (_: IOException) {
+        null
+    }
+
+private fun unbrotliOrNull(bytes: ByteArray, start: Int, length: Int): String? =
+    try {
+        BrotliInputStream(
+            ByteArrayInputStream(bytes, start + BROTLI_HEADER_SIZE, length - BROTLI_HEADER_SIZE),
+        ).use { stream ->
+            stream.readBytes().toString(Charsets.UTF_8)
+        }
+    } catch (_: Exception) {
         null
     }
 
@@ -128,8 +149,10 @@ private fun patchResourcesPak(bytes: ByteArray, fileName: String): ByteArray? {
         if (length <= 0) continue
 
         val gzipped = isGzipped(bytes, start, end)
+        val brotli = !gzipped && isBrotli(bytes, start, end)
         val cssText = when {
             gzipped -> gunzipOrNull(bytes, start, length)
+            brotli -> unbrotliOrNull(bytes, start, length)
             looksLikePlainCss(bytes, start, end) -> String(bytes, start, length, Charsets.UTF_8)
             else -> null
         } ?: continue
@@ -139,7 +162,7 @@ private fun patchResourcesPak(bytes: ByteArray, fileName: String): ByteArray? {
                 entryIndex = i,
                 startOffset = start,
                 endOffset = end,
-                wasGzipped = gzipped,
+                wasCompressed = gzipped || brotli,
                 cssText = cssText,
             )
         }
@@ -159,7 +182,7 @@ private fun patchResourcesPak(bytes: ByteArray, fileName: String): ByteArray? {
     val baseCss = match.cssText.trimEnd('\u0000')
     val updatedCss = baseCss + TAP_HIGHLIGHT_RULE + if (hasTrailingNul) "\u0000" else ""
 
-    val newEntryBytes = if (match.wasGzipped) {
+    val newEntryBytes = if (match.wasCompressed) {
         gzip(updatedCss)
     } else {
         updatedCss.toByteArray(Charsets.UTF_8)
@@ -208,7 +231,6 @@ val removeBlueTouchIndicatorPatch = rawResourcePatch(
     execute {
         val pakPaths = decode("assets/resources.pak*")
             .ifEmpty {
-                // Fallback if an older patcher extracted assets/ upfront.
                 val assetsDir = get("assets", copy = false)
                 if (assetsDir.isDirectory) {
                     assetsDir.listFiles()
