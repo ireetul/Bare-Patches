@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T10:35:34",
-  "description": "## [1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.28...v1.1.0-dev.29) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-ui:** Refactor compression handling to include Brotli support ([a89fc50](https://github.com/ireetul/Bare-Patches/commit/a89fc5095d325b0309d0cda397625333be5d205b))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.29/patches-1.1.0-dev.29.mpp",
+  "created_at": "2026-12-20T11:23:21",
+  "description": "## [1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.29...v1.1.0-dev.30) (2026-12-20)\n\n### ✨ New Features\n\n* **bare-ui:** Add non-blocking context menu patch ([fcdb857](https://github.com/ireetul/Bare-Patches/commit/fcdb8578968331a318a05d0461c22826564b1f72))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.30/patches-1.1.0-dev.30.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.29"
+  "version": "1.1.0-dev.30"
 }
