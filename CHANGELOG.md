@@ -1,3 +1,9 @@
+## [1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.28...v1.1.0-dev.29) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor compression handling to include Brotli support ([a89fc50](https://github.com/ireetul/Bare-Patches/commit/a89fc5095d325b0309d0cda397625333be5d205b))
+
 ## [1.1.0-dev.28](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.27...v1.1.0-dev.28) (2026-12-20)
 
 ### 🐛 Bug Fixes
