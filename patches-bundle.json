@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T06:07:43",
-  "description": "## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** hide resting site favicon and fix address bar text centering ([4700506](https://github.com/ireetul/Bare-Patches/commit/47005060d94b544244a079e8bc14db4cc213ce20))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.26/patches-1.1.0-dev.26.mpp",
+  "created_at": "2026-12-20T09:46:07",
+  "description": "## [1.1.0-dev.27](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.26...v1.1.0-dev.27) (2026-12-20)\n\n### ✨ New Features\n\n* **bare-ui:** add remove blue touch indicator patch ([489c973](https://github.com/ireetul/Bare-Patches/commit/489c9738639b8638ac7fa4ce0c55a48efd667996))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.27/patches-1.1.0-dev.27.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.26"
+  "version": "1.1.0-dev.27"
 }
