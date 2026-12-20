@@ -2,10 +2,10 @@ package app.morphe.patches.bare.contextmenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -14,7 +14,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -28,24 +27,24 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 private const val PILL_LABEL = "Open Menu"
 private const val PILL_TIMEOUT_MS = 5000L
 private const val PILL_TIMEOUT_GUARD_MS = 4900L // Looper delivery jitter tolerance.
-private const val PILL_ANIM_IN_MS = 160L
+private const val PILL_ANIM_IN_MS = 140L
 private const val PILL_ANIM_OUT_MS = 180L
 private const val PILL_DETACH_DELAY_MS = 190L
 
-private const val PILL_GAP_ABOVE_BAR_DP = 8f    // Clearance above control_container top edge.
-private const val PILL_BOTTOM_INSET_GAP_DP = 16f // Clearance above bottom gesture/nav inset when bar hidden.
+private const val PILL_GAP_ABOVE_BAR_DP = 8f     // Clearance above control_container top edge.
+private const val PILL_BOTTOM_INSET_GAP_DP = 16f // Clearance above bottom edge / gesture inset.
 private const val PILL_PAD_HORIZONTAL_DP = 18f
 private const val PILL_PAD_VERTICAL_DP = 10f
 private const val PILL_TEXT_SIZE_SP = 14f
-private const val PILL_ELEVATION_DP = 6f
+private const val PILL_ELEVATION_DP = 12f        // Above ToolbarPhone's 6dp pill elevation.
 private const val PILL_STROKE_WIDTH_DP = 1f
 private const val PILL_CORNER_RADIUS_PX = 1000f
-private const val PILL_SLIDE_IN_DP = 12f
+private const val PILL_SLIDE_IN_DP = 10f
 private const val PILL_SLIDE_OUT_DP = 8f
 
-private const val PILL_ALPHA_MASK = 0xCC000000.toInt() // 80% opaque (matches AddressBarRedesignPatch).
-private const val DARK_FALLBACK_FILL = 0xCC202124.toInt()
-private const val LIGHT_FALLBACK_FILL = 0xCCF2F4F7.toInt()
+// 80% opaque frosted fill + subtle 1dp border (matches AddressBarRedesignPatch).
+private const val DARK_FILL_COLOR = 0xCC202124.toInt()
+private const val LIGHT_FILL_COLOR = 0xCCF2F4F7.toInt()
 private const val DARK_STROKE_COLOR = 0x2EFFFFFF
 private const val LIGHT_STROKE_COLOR = 0x1F000000
 private const val DARK_TEXT_COLOR = 0xFFF1F3F4.toInt()
@@ -91,26 +90,6 @@ private const val DISMISS_IF_OWNER_METHOD = "morpheDismissMenuPillIfOwner"
 private const val COMPUTE_MARGIN_METHOD = "morpheComputeMenuPillMargin"
 private const val CREATE_PILL_METHOD = "morpheCreateMenuPillView"
 private const val SHOW_PILL_METHOD = "morpheShowMenuPill"
-
-// Optional live-theme surface color probe (same anchor as BottomBlockUiFixPatch).
-private val surfaceColorProbeFingerprint = fingerprint {
-    returns("I")
-    parameters("Landroid/view/View;")
-    custom { method, _ ->
-        val insns = method.implementation?.instructions ?: return@custom false
-        var hasControlContainer = false
-        var hasBottomAppBar = false
-        for (insn in insns) {
-            if (insn.opcode == Opcode.CONST_STRING) {
-                when (((insn as ReferenceInstruction).reference as StringReference).string) {
-                    "control_container" -> hasControlContainer = true
-                    "bottom_app_bar_container" -> hasBottomAppBar = true
-                }
-            }
-        }
-        hasControlContainer && hasBottomAppBar
-    }
-}
 
 // -----------------------------------------------------------------------------
 // Small bytecode helpers
@@ -164,7 +143,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         )
 
         // =====================================================================
-        // 1. Dynamically resolve ContextMenuHelper targets & optional helpers
+        // MODULE 1: Dynamic target resolution on ContextMenuHelper
         // =====================================================================
         val showContextMenuMethod = helperClass.methods.firstOrNull { method ->
             method.name == "showContextMenu" &&
@@ -216,14 +195,21 @@ val nonBlockingContextMenuPatch = bytecodePatch(
             }
         } ?: helperClass.instanceFields.singleOrNull { it.type == "J" }
 
-        // Only call cross-package surface probe if it is public static; otherwise fall back to uiMode.
-        val surfaceProbeMethod = runCatching { surfaceColorProbeFingerprint.method }.getOrNull()
-            ?.takeIf {
-                (it.accessFlags and AccessFlags.PUBLIC.value) != 0 &&
-                    (it.accessFlags and AccessFlags.STATIC.value) != 0
+        // Optional RenderFrameHost.isRenderFrameLive()Z guard (prevents stale subframe replay).
+        val rfhLiveInvokeOp = runCatching { classDefBy(RENDER_FRAME_HOST) }.getOrNull()?.let { rfhClass ->
+            val hasIsLive = rfhClass.methods.any {
+                it.name == "isRenderFrameLive" && it.parameterTypes.isEmpty() && it.returnType == "Z"
             }
+            if (!hasIsLive) {
+                null
+            } else if ((rfhClass.accessFlags and AccessFlags.INTERFACE.value) != 0) {
+                "invoke-interface"
+            } else {
+                "invoke-virtual"
+            }
+        }
 
-        // Guard against interface/method collisions on ContextMenuHelper.
+        // Guard against method collisions before implementing OnClickListener & Runnable.
         if (helperClass.methods.any { it.name == "onClick" && it.parameterTypes == listOf(ANDROID_VIEW) }) {
             throw PatchException("$CONTEXT_MENU_HELPER already defines onClick(View).")
         }
@@ -238,7 +224,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         }
 
         // =====================================================================
-        // 2. Add static pill state fields to ContextMenuHelper
+        // MODULE 2: Static pill state fields, teardown & dismissContextMenu hook
         // =====================================================================
         val staticFieldSpecs = listOf(
             FIELD_PILL_VIEW to ANDROID_VIEW,
@@ -247,7 +233,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
             FIELD_PENDING_RFH to RENDER_FRAME_HOST,
             FIELD_PENDING_VIEW to ANDROID_VIEW,
             FIELD_PENDING_TOP_MARGIN to "F",
-            FIELD_PILL_STAGE to "I", // 0 = idle, 1 = visible/clickable, 2 = fading out
+            FIELD_PILL_STAGE to "I", // 0 = idle, 1 = active/clickable, 2 = fading out
             FIELD_PILL_TIMEOUT_AT to "J",
         )
         for ((fieldName, fieldType) in staticFieldSpecs) {
@@ -282,13 +268,10 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         val computeMarginSmali =
             "$CONTEXT_MENU_HELPER->$COMPUTE_MARGIN_METHOD(${ANDROID_VIEW}Landroid/widget/FrameLayout;F)I"
         val createPillSmali =
-            "$CONTEXT_MENU_HELPER->$CREATE_PILL_METHOD(Landroid/content/Context;${ANDROID_VIEW}F)Landroid/widget/TextView;"
+            "$CONTEXT_MENU_HELPER->$CREATE_PILL_METHOD(Landroid/content/Context;F)Landroid/widget/TextView;"
         val showPillSmali =
             "$CONTEXT_MENU_HELPER->$SHOW_PILL_METHOD($CONTEXT_MENU_HELPER$CONTEXT_MENU_PARAMS$RENDER_FRAME_HOST${ANDROID_VIEW}F)V"
 
-        // =====================================================================
-        // 3. Lifecycle teardown helpers & dismissContextMenu() hook
-        // =====================================================================
         val cleanupPendingBlock = if (cleanupMethod != null) {
             """
                 if-eqz p0, :after_cleanup
@@ -348,8 +331,10 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 sput-object v0, $pendingParamsField
                 sput-object v0, $pendingRfhField
                 sput-object v0, $pendingViewField
-                sput v0, $pendingTopMarginField
-                sput v0, $pillStageField
+                const/4 v1, 0x0
+                sput v1, $pendingTopMarginField
+                const/4 v2, 0x0
+                sput v2, $pillStageField
                 const-wide/16 v1, 0x0
                 sput-wide v1, $pillTimeoutAtField
             """.trimIndent(),
@@ -395,7 +380,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         }
 
         // =====================================================================
-        // 4. Dynamic bottom margin calculation (above bar or above bottom inset)
+        // MODULE 3: Dynamic bottom margin calculator (bar visible vs hidden)
         // =====================================================================
         val bottomInsetGapHex = PILL_BOTTOM_INSET_GAP_DP.toSmaliHex()
         val gapAboveBarHex = PILL_GAP_ABOVE_BAR_DP.toSmaliHex()
@@ -517,17 +502,21 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 move-result v1
 
                 :return_base
+                if-lez v5, :skip_clamp
+                ushr-int/lit8 v2, v5, 0x1
+                invoke-static { v1, v2 }, Ljava/lang/Math;->min(II)I
+                move-result v1
+                :skip_clamp
                 move v0, v1
             """.trimIndent(),
         )
         helperClass.methods.add(computeMarginHelper)
 
         // =====================================================================
-        // 5. Frosted pill view builder (matches AddressBarRedesignPatch style)
+        // MODULE 4: Self-contained frosted pill builder (zero cross-package risk)
         // =====================================================================
-        val pillAlphaMaskHex = PILL_ALPHA_MASK.toSmaliHex()
-        val darkFillFallbackHex = DARK_FALLBACK_FILL.toSmaliHex()
-        val lightFillFallbackHex = LIGHT_FALLBACK_FILL.toSmaliHex()
+        val darkFillHex = DARK_FILL_COLOR.toSmaliHex()
+        val lightFillHex = LIGHT_FILL_COLOR.toSmaliHex()
         val darkStrokeHex = DARK_STROKE_COLOR.toSmaliHex()
         val lightStrokeHex = LIGHT_STROKE_COLOR.toSmaliHex()
         val darkTextHex = DARK_TEXT_COLOR.toSmaliHex()
@@ -539,47 +528,12 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         val padVerticalHex = PILL_PAD_VERTICAL_DP.toSmaliHex()
         val elevationHex = PILL_ELEVATION_DP.toSmaliHex()
 
-        val liveSurfaceProbeBlock = if (surfaceProbeMethod != null) {
-            """
-                if-eqz p1, :fallback_theme
-                invoke-static { p1 }, ${surfaceProbeMethod.toSmali()}
-                move-result v0
-                ushr-int/lit8 v1, v0, 0x18
-                if-eqz v1, :fallback_theme
-
-                ushr-int/lit8 v2, v0, 0x10
-                and-int/lit16 v2, v2, 0xff
-                ushr-int/lit8 v3, v0, 0x8
-                and-int/lit16 v3, v3, 0xff
-                and-int/lit16 v4, v0, 0xff
-                add-int/2addr v2, v3
-                add-int/2addr v2, v3
-                add-int/2addr v2, v4
-                ushr-int/lit8 v2, v2, 0x2
-
-                const/16 v3, 0x80
-                const/4 v1, 0x0
-                if-ge v2, v3, :apply_alpha
-                const/4 v1, 0x1
-                :apply_alpha
-                const v2, 0x00ffffff
-                and-int/2addr v0, v2
-                const v2, $pillAlphaMaskHex
-                or-int/2addr v0, v2
-                goto :have_theme
-                :fallback_theme
-            """.trimIndent()
-        } else {
-            ""
-        }
-
         val createPillHelper = MutableMethod(
             ImmutableMethod(
                 CONTEXT_MENU_HELPER,
                 CREATE_PILL_METHOD,
                 listOf(
                     ImmutableMethodParameter("Landroid/content/Context;", null, null),
-                    ImmutableMethodParameter(ANDROID_VIEW, null, null),
                     ImmutableMethodParameter("F", null, null),
                 ),
                 "Landroid/widget/TextView;",
@@ -587,7 +541,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 null,
                 null,
                 ImmutableMethodImplementation(
-                    13, // v0..v9 locals, p0=v10, p1=v11, p2=v12
+                    10, // v0..v7 locals, p0=v8, p1=v9
                     listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
                     null,
                     null,
@@ -597,7 +551,6 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         createPillHelper.addInstructionsWithLabels(
             0,
             """
-                $liveSurfaceProbeBlock
                 invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
                 move-result-object v0
                 invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
@@ -605,20 +558,13 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 iget v0, v0, Landroid/content/res/Configuration;->uiMode:I
                 and-int/lit8 v0, v0, 0x30
                 const/16 v1, 0x20
-                if-ne v0, v1, :fallback_light
-                const v0, $darkFillFallbackHex
-                const/4 v1, 0x1
-                goto :have_theme
-                :fallback_light
-                const v0, $lightFillFallbackHex
-                const/4 v1, 0x0
-
-                :have_theme
-                if-eqz v1, :light_colors
+                if-ne v0, v1, :light_mode
+                const v0, $darkFillHex
                 const v2, $darkStrokeHex
                 const v3, $darkTextHex
                 goto :build_views
-                :light_colors
+                :light_mode
+                const v0, $lightFillHex
                 const v2, $lightStrokeHex
                 const v3, $lightTextHex
 
@@ -630,7 +576,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 invoke-virtual { v4, v0 }, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
 
                 const v5, $strokeWidthHex
-                mul-float/2addr v5, p2
+                mul-float/2addr v5, p1
                 invoke-static { v5 }, Ljava/lang/Math;->round(F)I
                 move-result v5
                 const/4 v6, 0x1
@@ -659,19 +605,20 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 invoke-virtual { v0, v5 }, Landroid/widget/TextView;->setGravity(I)V
 
                 const v5, $padHorizontalHex
-                mul-float/2addr v5, p2
+                mul-float/2addr v5, p1
                 invoke-static { v5 }, Ljava/lang/Math;->round(F)I
                 move-result v5
                 const v6, $padVerticalHex
-                mul-float/2addr v6, p2
+                mul-float/2addr v6, p1
                 invoke-static { v6 }, Ljava/lang/Math;->round(F)I
                 move-result v6
                 invoke-virtual { v0, v5, v6, v5, v6 }, Landroid/view/View;->setPadding(IIII)V
                 invoke-virtual { v0, v4 }, Landroid/view/View;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
                 const v5, $elevationHex
-                mul-float/2addr v5, p2
+                mul-float/2addr v5, p1
                 invoke-virtual { v0, v5 }, Landroid/view/View;->setElevation(F)V
+                invoke-virtual { v0, v5 }, Landroid/view/View;->setTranslationZ(F)V
                 const/4 v5, 0x1
                 invoke-virtual { v0, v5 }, Landroid/view/View;->setClickable(Z)V
                 const/4 v5, 0x0
@@ -682,7 +629,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         helperClass.methods.add(createPillHelper)
 
         // =====================================================================
-        // 6. Pill presentation, click replay, and 5-second auto-dismiss
+        // MODULE 5: Non-blocking pill presentation & 5-second timer scheduling
         // =====================================================================
         val slideInHex = PILL_SLIDE_IN_DP.toSmaliHex()
         val animInHex = PILL_ANIM_IN_MS.toSmaliHex()
@@ -753,7 +700,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
 
                 invoke-virtual { v1 }, Landroid/view/View;->getContext()Landroid/content/Context;
                 move-result-object v4
-                invoke-static { v4, v0, v2 }, $createPillSmali
+                invoke-static { v4, v2 }, $createPillSmali
                 move-result-object v4
 
                 new-instance v5, $FRAME_LAYOUT_PARAMS
@@ -763,12 +710,13 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 iput v3, v5, $MARGIN_LAYOUT_PARAMS->bottomMargin:I
 
                 invoke-virtual { v4, p0 }, Landroid/view/View;->setOnClickListener($VIEW_ON_CLICK_LISTENER)V
-                const/4 v6, 0x0
+                const v6, 0x3f800000
                 invoke-virtual { v4, v6 }, Landroid/view/View;->setAlpha(F)V
                 const v6, $slideInHex
                 mul-float/2addr v6, v2
                 invoke-virtual { v4, v6 }, Landroid/view/View;->setTranslationY(F)V
                 invoke-virtual { v1, v4, v5 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;$VIEWGROUP_LAYOUT_PARAMS)V
+                invoke-virtual { v4 }, Landroid/view/View;->bringToFront()V
 
                 sput-object v4, $pillViewField
                 sput-object p0, $pendingHelperField
@@ -786,9 +734,6 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 sput-wide v6, $pillTimeoutAtField
 
                 invoke-virtual { v4 }, Landroid/view/View;->animate()Landroid/view/ViewPropertyAnimator;
-                move-result-object v5
-                const v6, 0x3f800000
-                invoke-virtual { v5, v6 }, Landroid/view/ViewPropertyAnimator;->alpha(F)Landroid/view/ViewPropertyAnimator;
                 move-result-object v5
                 const/4 v6, 0x0
                 invoke-virtual { v5, v6 }, Landroid/view/ViewPropertyAnimator;->translationY(F)Landroid/view/ViewPropertyAnimator;
@@ -814,6 +759,9 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         )
         helperClass.methods.add(showPillHelper)
 
+        // =====================================================================
+        // MODULE 6: Safe tap replay (View.OnClickListener.onClick)
+        // =====================================================================
         val nativePtrGuardBlock = if (nativePtrField != null) {
             """
                 iget-wide v5, p0, ${nativePtrField.toSmali()}
@@ -832,6 +780,18 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 invoke-interface { v0 }, $WEB_CONTENTS->isDestroyed()Z
                 move-result v0
                 if-nez v0, :cleanup_fail
+            """.trimIndent()
+        } else {
+            ""
+        }
+
+        val rfhLiveGuardBlock = if (rfhLiveInvokeOp != null) {
+            """
+                if-eqz v2, :rfh_ok
+                $rfhLiveInvokeOp { v2 }, $RENDER_FRAME_HOST->isRenderFrameLive()Z
+                move-result v0
+                if-eqz v0, :cleanup_fail
+                :rfh_ok
             """.trimIndent()
         } else {
             ""
@@ -884,6 +844,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 if-eqz v3, :cleanup_fail
                 $nativePtrGuardBlock
                 $webContentsGuardBlock
+                $rfhLiveGuardBlock
                 invoke-virtual { v3 }, Landroid/view/View;->isAttachedToWindow()Z
                 move-result v0
                 if-eqz v0, :cleanup_fail
@@ -899,6 +860,9 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         )
         helperClass.methods.add(onClickMethod)
 
+        // =====================================================================
+        // MODULE 7: Two-stage auto-dismiss (Runnable.run) & displayMenu wrapper
+        // =====================================================================
         val slideOutHex = PILL_SLIDE_OUT_DP.toSmaliHex()
         val animOutHex = PILL_ANIM_OUT_MS.toSmaliHex()
         val detachDelayHex = PILL_DETACH_DELAY_MS.toSmaliHex()
@@ -953,8 +917,10 @@ val nonBlockingContextMenuPatch = bytecodePatch(
                 sput v2, $pillStageField
                 const/4 v2, 0x0
                 invoke-virtual { v1, v2 }, Landroid/view/View;->setClickable(Z)V
+                const/4 v2, 0x0
                 invoke-virtual { v1, v2 }, Landroid/view/View;->setOnClickListener($VIEW_ON_CLICK_LISTENER)V
                 $runCleanupParamsBlock
+                const/4 v2, 0x0
                 sput-object v2, $pendingParamsField
                 sput-object v2, $pendingRfhField
                 sput-object v2, $pendingViewField
@@ -1002,9 +968,7 @@ val nonBlockingContextMenuPatch = bytecodePatch(
         )
         helperClass.methods.add(runMethod)
 
-        // =====================================================================
-        // 7. Wrap displayMenu (b) cleanly while preserving original bytecode
-        // =====================================================================
+        // Wrap displayMenu (b) cleanly while preserving its original bytecode untouched.
         val origImpl = displayMenuMethod.implementation
             ?: throw PatchException("${displayMenuMethod.toSmali()} has no implementation.")
 
