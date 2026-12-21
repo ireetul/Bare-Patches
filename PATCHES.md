@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.32** (`dev`) · **12 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.33** (`dev`) · **13 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -8,6 +8,7 @@
 
 | Patch | Details |
 |---|---|
+| **Always lock Incognito** | Requires screen-lock or biometric authentication even when opening a brand-new Incognito tab. Stays unlocked while Bare remains in the foreground and re-locks on app background or screen lock (requires Bare's 'Lock Incognito tabs' setting to be enabled). |
 | **Fix Bare menu bottom bar backdrop** | Restores a solid backdrop behind the bottom address bar while the Bare menu is open. |
 | **Fix immersive status bar layout glitches** | Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |

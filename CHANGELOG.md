@@ -1,3 +1,13 @@
+## [1.1.0-dev.33](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.32...v1.1.0-dev.33) (2026-12-21)
+
+### ✨ New Features
+
+* **bare-ui:** Implement Always Lock Incognito feature ([a0d52fb](https://github.com/ireetul/Bare-Patches/commit/a0d52fb557eb43b8a39c2d95e17f1556485eb7ea))
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Change instruction size check from size to count ([47c9c18](https://github.com/ireetul/Bare-Patches/commit/47c9c18352485990582d320fb9a10646f89cdf6b))
+
 ## [1.1.0-dev.32](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.31...v1.1.0-dev.32) (2026-12-20)
 
 ### 🐛 Bug Fixes
