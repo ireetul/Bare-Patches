@@ -140,7 +140,7 @@ private val failedWipeRunnableFingerprint = fingerprint {
         if (!classDef.interfaces.contains("Ljava/lang/Runnable;")) return@custom false
         val ownerType = classDef.instanceFields.singleOrNull()?.type ?: return@custom false
         val insns = method.implementation?.instructions ?: return@custom false
-        if (insns.size > 25) return@custom false
+        if (insns.count() > 25) return@custom false
 
         var hasStaticBool = false
         var hasStaticVoid = false
