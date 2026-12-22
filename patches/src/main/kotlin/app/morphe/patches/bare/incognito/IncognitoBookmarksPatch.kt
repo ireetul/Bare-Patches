@@ -1843,7 +1843,7 @@ val incognitoBookmarksPatch = bytecodePatch(
         // =====================================================================
 
         // 2a. Bare screenshot policy Lsqd.g(Profile, Z)Z
-        val screenshotPolicySmali = vaultScreenshotPolicyFingerprint.method.toSmali()
+        val screenshotPolicySmali = incognitoScreenshotPolicyFingerprint.method.toSmali()
 
         // 2b. Walk BookmarkActivity superclass chain to Ll03 (ChromeBaseAppCompatActivity)
         var cursorType: String? = BOOKMARK_ACTIVITY_TYPE
@@ -2004,125 +2004,6 @@ val incognitoBookmarksPatch = bytecodePatch(
         if (windowStartIntentIndices.size < 2) {
             throw PatchException("Expected 2 WindowAndroid intent calls (import/export) in Ld52.apply, found ${windowStartIntentIndices.size}.")
         }
-        val firstCallbackType = ((d52Insns[windowStartIntentIndices[0]] as ReferenceInstruction).reference as MethodReference).parameterTypes[1].toString()
-        val n12Type = (windowStartIntentIndices[0] - 1 downTo 0).firstNotNullOfOrNull { idx ->
-            val insn = d52Insns[idx]
-            if (insn.opcode == Opcode.NEW_INSTANCE) {
-                val t = ((insn as ReferenceInstruction).reference as TypeReference).type
-                val cd = findClassDefOrNull(t)
-                if (cd != null && cd.interfaces.contains(firstCallbackType)) t else null
-            } else {
-                null
-            }
-        } ?: throw PatchException("Ln12 (SAF callback class) not found in Ld52.apply.")
-        val n12Class = mutableClassDefBy(n12Type)
-        val n12OnResult = n12Class.methods.singleOrNull {
-            !it.isStatic() && it.parameterTypes == listOf("I", "Landroid/content/Intent;") && it.returnType == "V"
-        } ?: throw PatchException("Ln12.a(I, Intent)V not found.")
-        val n12IsImportField = n12Class.instanceFields.singleOrNull { it.type == "B" }
-            ?: throw PatchException("Ln12.a:B (isImport) field not found.")
-        val n12OpenerField = n12Class.instanceFields.singleOrNull { it.type != "B" }
-            ?: throw PatchException("Ln12.b (Lp12) field not found.")
-
-        val p12Class = mutableClassDefBy(n12OpenerField.type)
-        val p12ActivityField = p12Class.instanceFields.singleOrNull { it.type == "Landroid/app/Activity;" }
-            ?: throw PatchException("Lp12.a (Activity) field not found.")
-        val p12ProfileField = p12Class.instanceFields.singleOrNull { it.type == PROFILE_TYPE_BM }
-            ?: throw PatchException("Lp12.b (Profile) field not found.")
-        val h52FileOpenerField = h52Class.instanceFields.singleOrNull { it.type == p12Class.type }
-            ?: throw PatchException("Lh52.E (Lp12) field not found.")
-
-        // Resolve Love (SnackbarManager) field on Lp12 & Lh52, plus exact Lcve.a + Love.k directly from Ld52.apply.
-        val p12SnackbarField = p12Class.instanceFields.singleOrNull { f ->
-            f.type != "Landroid/app/Activity;" &&
-                f.type != PROFILE_TYPE_BM &&
-                f.type != WINDOW_ANDROID_TYPE &&
-                h52Class.instanceFields.any { it.type == f.type }
-        } ?: throw PatchException("Lp12.d (SnackbarManager) field not found.")
-        val snackbarManagerType = p12SnackbarField.type
-        val h52SnackbarField = h52Class.instanceFields.singleOrNull { it.type == snackbarManagerType }
-            ?: throw PatchException("Lh52.D (SnackbarManager) field not found.")
-
-        val d52SnackbarShows = d52Insns.mapNotNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
-                val ref = (insn as ReferenceInstruction).reference as MethodReference
-                if (ref.definingClass == snackbarManagerType &&
-                    ref.returnType == "V" &&
-                    ref.parameterTypes.size == 1
-                ) {
-                    ref
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
-        }.distinctBy { it.toSmali() }
-
-        val snackbarShowRef = d52SnackbarShows.singleOrNull { showRef ->
-            val sbType = showRef.parameterTypes[0]
-            val sbDef = findClassDefOrNull(sbType) ?: return@singleOrNull false
-            sbDef.methods.any { m ->
-                m.isStatic() && m.returnType == sbType && m.parameterTypes.size == 4 &&
-                    m.parameterTypes[0] == "Ljava/lang/CharSequence;" &&
-                    m.parameterTypes[2] == "I" &&
-                    m.parameterTypes[3] == "I"
-            }
-        } ?: throw PatchException("SnackbarManager.showSnackbar (Love.k) not uniquely resolved from Ld52.apply.")
-
-        val snackbarType = snackbarShowRef.parameterTypes[0]
-        val snackbarMakeRef: MethodReference = d52Insns.mapNotNull { insn ->
-            if (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) {
-                val ref = (insn as ReferenceInstruction).reference as MethodReference
-                if (ref.definingClass == snackbarType &&
-                    ref.returnType == snackbarType &&
-                    ref.parameterTypes.size == 4 &&
-                    ref.parameterTypes[0] == "Ljava/lang/CharSequence;" &&
-                    ref.parameterTypes[2] == "I" &&
-                    ref.parameterTypes[3] == "I"
-                ) {
-                    ref
-                } else {
-                    null
-                }
-            } else {
-
-                        // 2g. Resolve Ld52.apply, importMenuItemId, Ln12.a, Lp12, Lh52, Snackbar (Lcve.a + Love.k)
-        val toolbarMenuApply = bookmarkToolbarMenuHandlerFingerprint.method
-        val toolbarMenuClass = mutableClassDefBy(toolbarMenuApply.definingClass)
-        val d52Insns = toolbarMenuApply.implementation?.instructions?.toList()
-            ?: throw PatchException("Ld52.apply has no implementation.")
-
-        val h52FieldOnD52 = toolbarMenuClass.instanceFields.singleOrNull { f ->
-            val cd = findClassDefOrNull(f.type) ?: return@singleOrNull false
-            cd.instanceFields.any { it.type == BOOKMARK_MODEL_TYPE } &&
-                cd.instanceFields.any { it.type == PROFILE_TYPE_BM } &&
-                cd.instanceFields.any { it.type == "Landroid/app/Activity;" }
-        } ?: throw PatchException("Lh52 field on Ld52 not found.")
-        val h52Class = mutableClassDefBy(h52FieldOnD52.type)
-        val h52ActivityField = h52Class.instanceFields.singleOrNull { it.type == "Landroid/app/Activity;" }
-            ?: throw PatchException("Lh52.r (Activity) field not found.")
-        val h52ProfileField = h52Class.instanceFields.singleOrNull { it.type == PROFILE_TYPE_BM }
-            ?: throw PatchException("Lh52.s (Profile) field not found.")
-        val h52ModelField = h52Class.instanceFields.singleOrNull { it.type == BOOKMARK_MODEL_TYPE }
-            ?: throw PatchException("Lh52.w (BookmarkModel) field not found.")
-
-        // Resolve WindowAndroid.M calls in Ld52.apply and their callback class Ln12.
-        val windowStartIntentIndices = d52Insns.indices.filter { idx ->
-            val insn = d52Insns[idx]
-            if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
-                return@filter false
-            }
-            val ref = (insn as ReferenceInstruction).reference as MethodReference
-            ref.definingClass == WINDOW_ANDROID_TYPE &&
-                ref.returnType == "Z" &&
-                ref.parameterTypes.size == 3 &&
-                ref.parameterTypes[0] == "Landroid/content/Intent;" &&
-                ref.parameterTypes[2] == "Ljava/lang/Integer;"
-        }
-        if (windowStartIntentIndices.size < 2) {
-            throw PatchException("Expected 2 WindowAndroid intent calls (import/export) in Ld52.apply, found ${windowStartIntentIndices.size}.")
-        }
         val firstCallbackType =
             ((d52Insns[windowStartIntentIndices[0]] as ReferenceInstruction).reference as MethodReference)
                 .parameterTypes[1].toString()
@@ -2248,7 +2129,7 @@ val incognitoBookmarksPatch = bytecodePatch(
                         }
                 } ?: 0) >= 2)
         } ?: throw PatchException("Lh52.l(BookmarkId)V not found.")
-                
+
         // 2h. Resolve Lo32, Lm32.f(Profile), Lo32.x(), Lo32.n(), Lxs7.b()
         val o32FieldOnM22 = m22Class.instanceFields.singleOrNull { f ->
             val cd = findClassDefOrNull(f.type) ?: return@singleOrNull false
