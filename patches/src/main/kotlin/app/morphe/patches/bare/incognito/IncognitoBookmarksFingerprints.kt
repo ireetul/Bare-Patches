@@ -144,7 +144,7 @@ internal val tabBookmarkRunnableFingerprint = fingerprint {
 // =============================================================================
 
 // Anchors Lsqd.g(Profile, Z)Z — Bare's native Incognito FLAG_SECURE policy evaluator.
-internal val incognitoScreenshotPolicyFingerprint = fingerprint {
+internal val vaultScreenshotPolicyFingerprint = fingerprint {
     returns("Z")
     parameters(PROFILE_TYPE_BM, "Z")
     custom { method, _ ->
