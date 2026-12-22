@@ -1,3 +1,49 @@
+## [1.1.0-dev.33](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.32...v1.1.0-dev.33) (2026-12-21)
+
+### ✨ New Features
+
+* **bare-ui:** Implement Always Lock Incognito feature ([a0d52fb](https://github.com/ireetul/Bare-Patches/commit/a0d52fb557eb43b8a39c2d95e17f1556485eb7ea))
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Change instruction size check from size to count ([47c9c18](https://github.com/ireetul/Bare-Patches/commit/47c9c18352485990582d320fb9a10646f89cdf6b))
+
+## [1.1.0-dev.32](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.31...v1.1.0-dev.32) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor LongPressMenuRedesignPatch for clarity and efficiency ([f211b7d](https://github.com/ireetul/Bare-Patches/commit/f211b7d5e20a49ece65878d08e3f6c4ba3070981))
+
+## [1.1.0-dev.31](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.30...v1.1.0-dev.31) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Redesign long-press menu to use frosted pill ([1d09883](https://github.com/ireetul/Bare-Patches/commit/1d09883ed9e592f7b7cc93588a692f0ad2552df5))
+
+## [1.1.0-dev.30](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.29...v1.1.0-dev.30) (2026-12-20)
+
+### ✨ New Features
+
+* **bare-ui:** Add non-blocking context menu patch ([fcdb857](https://github.com/ireetul/Bare-Patches/commit/fcdb8578968331a318a05d0461c22826564b1f72))
+
+## [1.1.0-dev.29](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.28...v1.1.0-dev.29) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor compression handling to include Brotli support ([a89fc50](https://github.com/ireetul/Bare-Patches/commit/a89fc5095d325b0309d0cda397625333be5d205b))
+
+## [1.1.0-dev.28](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.27...v1.1.0-dev.28) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-ui:** Refactor asset handling in RemoveBlueTouchIndicatorPatch ([ec62032](https://github.com/ireetul/Bare-Patches/commit/ec62032e19588bf8f53e502032eb0f725691b8b2))
+
+## [1.1.0-dev.27](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.26...v1.1.0-dev.27) (2026-12-20)
+
+### ✨ New Features
+
+* **bare-ui:** add remove blue touch indicator patch ([489c973](https://github.com/ireetul/Bare-Patches/commit/489c9738639b8638ac7fa4ce0c55a48efd667996))
+
 ## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)
 
 ### 🐛 Bug Fixes
