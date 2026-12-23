@@ -1,3 +1,9 @@
+## [1.1.0-dev.36](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.35...v1.1.0-dev.36) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **bare:** Update comment for BookmarkItem field resolution ([56b9341](https://github.com/ireetul/Bare-Patches/commit/56b93414d96fcf382e366fe7953caa676ce41682))
+
 ## [1.1.0-dev.35](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.34...v1.1.0-dev.35) (2026-12-23)
 
 ### 🐛 Bug Fixes
