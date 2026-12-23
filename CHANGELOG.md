@@ -1,3 +1,9 @@
+## [1.1.0-dev.43](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.42...v1.1.0-dev.43) (2026-12-23)
+
+### ✨ New Features
+
+* **bare:** added New Tab Page 24-hour clock patch  Adds a centered sans-serif-black 24-hour TextClock to the regular New Tab Page with automatic light/dark text contrast. ([3f7d5b2](https://github.com/ireetul/Bare-Patches/commit/3f7d5b2b06bc92da4a7bb8b8f32d94d8e8b1f926))
+
 ## [1.1.0-dev.42](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.41...v1.1.0-dev.42) (2026-12-23)
 
 ### ✨ New Features
