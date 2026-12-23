@@ -1,3 +1,15 @@
+## [1.1.0-dev.34](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.33...v1.1.0-dev.34) (2026-12-23)
+
+### ✨ New Features
+
+* **bare:** updated Incognito Bookmarks Patch ([b3061c8](https://github.com/ireetul/Bare-Patches/commit/b3061c83a54ac5fd62308ed66b09ea9ed884cc77))
+
+### 🐛 Bug Fixes
+
+* **bare:** Refactor screenshot policy and clean up unused code ([ccfc80d](https://github.com/ireetul/Bare-Patches/commit/ccfc80d0e12226da4ef87e280a8742887bfed830))
+* **bare:** Update firstCallbackType to use toString() method ([b32cd9e](https://github.com/ireetul/Bare-Patches/commit/b32cd9e87f6fe7fcfe4bd5c68ed091cff25a2608))
+* **bare:** Update screenshot policy variable in IncognitoBookmarksPatch ([dcce4a7](https://github.com/ireetul/Bare-Patches/commit/dcce4a7e5e0bc378e7be6d9fe2e734193cc25a90))
+
 ## [1.1.0-dev.33](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.32...v1.1.0-dev.33) (2026-12-21)
 
 ### ✨ New Features
