@@ -1,3 +1,9 @@
+## [1.1.0-dev.39](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.38...v1.1.0-dev.39) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zarchiverpro:** Clean up imports and modify colorAdapterClinitFingerprint ([37b7f56](https://github.com/ireetul/Bare-Patches/commit/37b7f56897c055962e3707ab8fbdb6c02e7a62b5))
+
 ## [1.1.0-dev.38](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.37...v1.1.0-dev.38) (2026-12-23)
 
 ### ✨ New Features
