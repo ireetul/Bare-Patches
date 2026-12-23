@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0-dev.37",
+  "version": "1.1.0-dev.38",
   "patches": [
+    {
+      "name": "AMOLED pure black with borders",
+      "description": "Turns Solid color background, AMOLED Settings, dialogs, options menus, and the Black toolbar pure #000000 with 1dp borders.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver.pro",
+          "name": "ZArchiver Pro",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Always lock Incognito",
       "description": "Requires screen-lock or biometric authentication even when opening a brand-new Incognito tab. Stays unlocked while Bare remains in the foreground and re-locks on app background or screen lock (requires Bare's 'Lock Incognito tabs' setting to be enabled).",
@@ -19,6 +46,33 @@
           "targets": [
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Black toolbar color option",
+      "description": "Turns the 'Dark Grey' entry in Toolbar color into 'Black' (#000000) with a pure-black swatch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver.pro",
+          "name": "ZArchiver Pro",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -190,6 +244,33 @@
           "targets": [
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Immersive mode (hide status bar)",
+      "description": "Hides the status bar across ZArchiver Pro screens while extending into the display cutout.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ru.zdevs.zarchiver.pro",
+          "name": "ZArchiver Pro",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

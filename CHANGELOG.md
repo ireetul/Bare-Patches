@@ -1,3 +1,13 @@
+## [1.1.0-dev.38](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.37...v1.1.0-dev.38) (2026-12-23)
+
+### ✨ New Features
+
+* **zarchiverpro:** Add UI patches for ZArchiver Pro ([f2d97af](https://github.com/ireetul/Bare-Patches/commit/f2d97af2002950963a0e738d949406064b4a8b06))
+
+### 🐛 Bug Fixes
+
+* **zarchiverpro:** Refactor compatibility checks for ZArchiver Pro ([f066b41](https://github.com/ireetul/Bare-Patches/commit/f066b41aa28509e10a526bf10793bb63d06f7d85))
+
 ## [1.1.0-dev.37](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.36...v1.1.0-dev.37) (2026-12-23)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.37** (`dev`) · **15 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.38** (`dev`) · **18 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -27,6 +27,18 @@
 | Patch | Details |
 |---|---|
 | **Enable immersive mode** | Hides the status and navigation bars across all QuickDic screens using sticky immersive mode. |
+
+---
+
+## ZArchiver Pro (ru.zdevs.zarchiver.pro)
+
+**Supported versions:** `1.0.10`
+
+| Patch | Details |
+|---|---|
+| **AMOLED pure black with borders** | Turns Solid color background, AMOLED Settings, dialogs, options menus, and the Black toolbar pure #000000 with 1dp borders. |
+| **Black toolbar color option** | Turns the 'Dark Grey' entry in Toolbar color into 'Black' (#000000) with a pure-black swatch. |
+| **Immersive mode (hide status bar)** | Hides the status bar across ZArchiver Pro screens while extending into the display cutout. |
 
 ---
 
