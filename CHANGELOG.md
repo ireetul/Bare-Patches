@@ -1,3 +1,9 @@
+## [1.1.0-dev.41](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.40...v1.1.0-dev.41) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **bare:** remove Incognito Bookmarks patch ([f135c26](https://github.com/ireetul/Bare-Patches/commit/f135c2652ce8b13863c0ef1562b1ad8850173546))
+
 ## [1.1.0-dev.40](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.39...v1.1.0-dev.40) (2026-12-23)
 
 ### 🐛 Bug Fixes
