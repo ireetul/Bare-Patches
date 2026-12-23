@@ -91,6 +91,57 @@ private fun BytecodePatchContext.findClassDefOrNull(type: String): ClassDef? {
     return runCatching { classDefBy(type) }.getOrNull()
 }
 
+private fun BytecodePatchContext.implementsOrIsType(type: String, targetType: String): Boolean {
+    if (type == targetType) return true
+    val visited = mutableSetOf<String>()
+    val queue = ArrayDeque<String>()
+    queue.add(type)
+    while (queue.isNotEmpty()) {
+        val cur = queue.removeFirst()
+        if (!visited.add(cur)) continue
+        if (cur == targetType) return true
+        val cd = findClassDefOrNull(cur) ?: continue
+        cd.superclass?.let { if (it != "Ljava/lang/Object;") queue.add(it) }
+        for (iface in cd.interfaces) {
+            if (iface == targetType) return true
+            queue.add(iface)
+        }
+    }
+    return false
+}
+
+private fun findToolbarGetMenuFromInflate(classDef: ClassDef): MethodReference? {
+    for (m in classDef.methods) {
+        val insns = m.implementation?.instructions?.toList() ?: continue
+        for (i in insns.indices) {
+            val insn = insns[i]
+            if (!insn.isInvokeOpcode()) continue
+            val ref = (insn as ReferenceInstruction).reference as MethodReference
+            if (ref.name == "inflate" &&
+                ref.parameterTypes == listOf("I", "Landroid/view/Menu;") &&
+                ref.returnType == "V"
+            ) {
+                val menuReg = insn.invokeArgWords().last()
+                for (j in i - 1 downTo maxOf(0, i - 10)) {
+                    val prev = insns[j]
+                    if (prev.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                        (prev as OneRegisterInstruction).registerA == menuReg &&
+                        j > 0 &&
+                        insns[j - 1].isInvokeOpcode()
+                    ) {
+                        val getterRef = (insns[j - 1] as ReferenceInstruction).reference as MethodReference
+                        if (getterRef.parameterTypes.isEmpty() && getterRef.returnType.startsWith("L")) {
+                            return getterRef
+                        }
+                    }
+                    if (prev.isControlFlowBarrier()) break
+                }
+            }
+        }
+    }
+    return null
+}
+
 private fun findAllocatedCtor(insns: List<Instruction>, targetType: String): MethodReference? {
     for (i in insns.indices) {
         if (insns[i].opcode != Opcode.NEW_INSTANCE) continue
@@ -1927,10 +1978,16 @@ val incognitoBookmarksPatch = bytecodePatch(
             }
         } ?: throw PatchException("BookmarkBridge.f(Runnable)V not found via BookmarkFolderPickerActivity.s1.")
 
-        // 2d. Toolbar.getMenu()Landroid/view/Menu; (r())
-        val toolbarGetMenuRef = classDefBy(TOOLBAR_TYPE).methods.singleOrNull {
-            !it.isStatic() && it.parameterTypes.isEmpty() && it.returnType == "Landroid/view/Menu;"
-        } ?: throw PatchException("Toolbar.getMenu()Landroid/view/Menu; not found.")
+        // 2d. Toolbar.getMenu() (r()) — handles R8-narrowed MenuBuilder return types.
+        val toolbarDef = classDefBy(TOOLBAR_TYPE)
+        val toolbarGetMenuRef = findToolbarGetMenuFromInflate(classDefBy(BOOKMARK_TOOLBAR_TYPE))
+            ?: findToolbarGetMenuFromInflate(toolbarDef)
+            ?: toolbarDef.methods.firstOrNull {
+                !it.isStatic() &&
+                    it.parameterTypes.isEmpty() &&
+                    implementsOrIsType(it.returnType, "Landroid/view/Menu;")
+            }
+            ?: throw PatchException("Toolbar.getMenu() (r()) not found.")
 
         // 2e. Resolve Lp32 opener methods (a, b, c)
         val openerFolderPickerMethod = bookmarkOpenerFolderPickerFingerprint.method
@@ -2101,15 +2158,19 @@ val incognitoBookmarksPatch = bytecodePatch(
 
         // Resolve importMenuItemId (0x7f01074f) dynamically from Ld52.apply.
         val getItemIdIdx = d52Insns.indexOfFirst { insn ->
-            insn.opcode == Opcode.INVOKE_INTERFACE &&
+            (insn.opcode == Opcode.INVOKE_VIRTUAL &&
                 ((insn as ReferenceInstruction).reference as MethodReference).let {
-                    it.definingClass == "Landroid/view/MenuItem;" && it.name == "getItemId" && it.returnType == "I"
-                }
+                    it.definingClass == "Ljava/lang/Integer;" && it.name == "intValue" && it.returnType == "I"
+                }) ||
+                (insn.opcode == Opcode.INVOKE_INTERFACE &&
+                    ((insn as ReferenceInstruction).reference as MethodReference).let {
+                        it.definingClass == "Landroid/view/MenuItem;" && it.name == "getItemId" && it.returnType == "I"
+                    })
         }
         if (getItemIdIdx < 0 || getItemIdIdx + 1 >= d52Insns.size ||
             d52Insns[getItemIdIdx + 1].opcode != Opcode.MOVE_RESULT
         ) {
-            throw PatchException("MenuItem.getItemId() move-result not found in Ld52.apply.")
+            throw PatchException("Menu item ID extraction (Integer.intValue / MenuItem.getItemId) not found in Ld52.apply.")
         }
         val d52ItemIdReg = (d52Insns[getItemIdIdx + 1] as OneRegisterInstruction).registerA
         val openDocIdx = d52Insns.indexOfFirst { it.constStringOrNull() == "android.intent.action.OPEN_DOCUMENT" }
@@ -2318,11 +2379,19 @@ val incognitoBookmarksPatch = bytecodePatch(
             registerCount = 8, // v0..v5 locals, p0=v6 (Ld52), p1=v7 (Object)
             bodySmali = """
                 if-eqz p1, :ret_false
+                instance-of v0, p1, Ljava/lang/Integer;
+                if-eqz v0, :check_menu_item
+                check-cast p1, Ljava/lang/Integer;
+                invoke-virtual { p1 }, Ljava/lang/Integer;->intValue()I
+                move-result v0
+                goto :got_item_id
+                :check_menu_item
                 instance-of v0, p1, Landroid/view/MenuItem;
                 if-eqz v0, :ret_false
                 check-cast p1, Landroid/view/MenuItem;
                 invoke-interface { p1 }, Landroid/view/MenuItem;->getItemId()I
                 move-result v0
+                :got_item_id
                 const v1, 0x70010001
                 if-ne v0, v1, :ret_false
                 if-eqz p0, :ret_false
