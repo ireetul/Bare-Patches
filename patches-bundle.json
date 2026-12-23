@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T02:34:20",
-  "description": "## [1.1.0-dev.36](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.35...v1.1.0-dev.36) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **bare:** Update comment for BookmarkItem field resolution ([56b9341](https://github.com/ireetul/Bare-Patches/commit/56b93414d96fcf382e366fe7953caa676ce41682))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.36/patches-1.1.0-dev.36.mpp",
+  "created_at": "2026-12-23T02:47:47",
+  "description": "## [1.1.0-dev.37](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.36...v1.1.0-dev.37) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **bare:** Add M_VAULT_SEARCH_IF_VAULT constant and refactor methods ([b7f63d4](https://github.com/ireetul/Bare-Patches/commit/b7f63d40eea48d8458ba22ddac6f4114e5baaabb))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.37/patches-1.1.0-dev.37.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.36"
+  "version": "1.1.0-dev.37"
 }
