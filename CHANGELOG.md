@@ -1,3 +1,9 @@
+## [1.1.0-dev.40](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.39...v1.1.0-dev.40) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **zarchiverpro:** Update styles for black-themed dialogs and popups ([7921f34](https://github.com/ireetul/Bare-Patches/commit/7921f3439a8930eff9851395bc43611de2ded0b9))
+
 ## [1.1.0-dev.39](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.38...v1.1.0-dev.39) (2026-12-23)
 
 ### 🐛 Bug Fixes
