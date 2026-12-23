@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -68,7 +67,6 @@ private val STYLE_FILES = listOf(
 )
 
 internal val colorAdapterClinitFingerprint = fingerprint {
-    accessFlags(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR)
     strings("Default", "Dynamic color", "Dark Grey", "Red")
 }
 
@@ -373,3 +371,4 @@ private fun Document.upsertStyleItem(style: Element, itemName: String, itemValue
     newItem.textContent = itemValue
     style.appendChild(newItem)
 }
+ 
