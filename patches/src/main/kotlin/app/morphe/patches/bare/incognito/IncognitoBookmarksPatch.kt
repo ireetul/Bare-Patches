@@ -703,7 +703,7 @@ val incognitoBookmarksPatch = bytecodePatch(
         val modelUndoObserversField = modelClass.instanceFields.singleOrNull { it.type == observerListType }
             ?: throw PatchException("BookmarkModel undoObservers field not found.")
 
-        // 1e. Resolve BookmarkItem title, url, isFolder, and isManaged fields dynamically.
+        // 1e. Resolve BookmarkItem title, url, isFolder, and isManaged fields.
         val bookmarkItemDef = classDefBy(BOOKMARK_ITEM_TYPE)
         val itemTitleField = bookmarkItemDef.instanceFields.singleOrNull { it.type == "Ljava/lang/String;" }
             ?: throw PatchException("BookmarkItem title:String field not found.")
