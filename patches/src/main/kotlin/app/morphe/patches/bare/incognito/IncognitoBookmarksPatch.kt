@@ -62,6 +62,7 @@ private const val M_VAULT_SET_URL = "morpheVaultSetUrl"
 private const val M_VAULT_MOVE = "morpheVaultMoveBookmark"
 private const val M_VAULT_REORDER = "morpheVaultReorderChildren"
 private const val M_VAULT_SEARCH = "morpheVaultSearch"
+private const val M_VAULT_SEARCH_IF_VAULT = "morpheVaultSearchIfVault"
 private const val M_VAULT_TOTAL_COUNT = "morpheVaultGetTotalBookmarkCount"
 private const val M_IMPORT_NORMAL_RECURSIVE = "morpheImportNormalFolderRecursive"
 private const val M_IMPORT_FROM_NORMAL = "morpheImportFromNormalModel"
@@ -400,6 +401,58 @@ private fun findLastNarrowLiteral(insns: List<Instruction>, beforeIndex: Int, ta
     return null
 }
 
+/**
+ * Resolves an int literal even when R8 hoists `const vX, 0x7f...` above an `if`/`goto`
+ * (ignoring non-int writes like MOVE_RESULT_OBJECT in sibling branches).
+ */
+private fun findLastIntLiteralRelaxed(insns: List<Instruction>, beforeIndex: Int, targetReg: Int): Int? {
+    findLastNarrowLiteral(insns, beforeIndex, targetReg)?.let { return it }
+    var reg = targetReg
+    for (i in beforeIndex - 1 downTo 0) {
+        val insn = insns[i]
+        if (insn is NarrowLiteralInstruction && insn is OneRegisterInstruction && insn.registerA == reg) {
+            return insn.narrowLiteral
+        }
+        if ((insn.opcode == Opcode.MOVE || insn.opcode == Opcode.MOVE_FROM16) &&
+            (insn as TwoRegisterInstruction).registerA == reg
+        ) {
+            reg = insn.registerB
+        }
+    }
+    return null
+}
+
+private fun isRegProducedAsType(insns: List<Instruction>, beforeIndex: Int, targetReg: Int, expectedType: String): Boolean {
+    var reg = targetReg
+    for (i in beforeIndex - 1 downTo 0) {
+        val insn = insns[i]
+        when (insn.opcode) {
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16 -> {
+                val two = insn as TwoRegisterInstruction
+                if (two.registerA == reg) reg = two.registerB
+            }
+            Opcode.NEW_INSTANCE, Opcode.CHECK_CAST -> {
+                if ((insn as OneRegisterInstruction).registerA == reg) {
+                    return ((insn as ReferenceInstruction).reference as TypeReference).type == expectedType
+                }
+            }
+            Opcode.IGET_OBJECT, Opcode.SGET_OBJECT -> {
+                if ((insn as OneRegisterInstruction).registerA == reg) {
+                    return ((insn as ReferenceInstruction).reference as FieldReference).type == expectedType
+                }
+            }
+            Opcode.MOVE_RESULT_OBJECT -> {
+                if ((insn as OneRegisterInstruction).registerA == reg && i > 0 && insns[i - 1].isInvokeOpcode()) {
+                    val ref = (insns[i - 1] as ReferenceInstruction).reference as MethodReference
+                    return ref.returnType == expectedType
+                }
+            }
+            else -> Unit
+        }
+    }
+    return false
+}
+
 private fun computeCodeUnitOffsets(insns: List<Instruction>): IntArray {
     val offsets = IntArray(insns.size)
     var pos = 0
@@ -703,7 +756,7 @@ val incognitoBookmarksPatch = bytecodePatch(
         val modelUndoObserversField = modelClass.instanceFields.singleOrNull { it.type == observerListType }
             ?: throw PatchException("BookmarkModel undoObservers field not found.")
 
-        // 1e. Resolve BookmarkItem title, url, isFolder, and isManaged fields.
+        // 1e. Resolve BookmarkItem title, url, isFolder, and isManaged fields dynamically.
         val bookmarkItemDef = classDefBy(BOOKMARK_ITEM_TYPE)
         val itemTitleField = bookmarkItemDef.instanceFields.singleOrNull { it.type == "Ljava/lang/String;" }
             ?: throw PatchException("BookmarkItem title:String field not found.")
@@ -2197,7 +2250,7 @@ val incognitoBookmarksPatch = bytecodePatch(
         val h52SetTitleMethod = h52Class.methods.singleOrNull { m ->
             !m.isStatic() && m.parameterTypes == listOf(BOOKMARK_ID_TYPE) && m.returnType == "V" &&
                 ((m.implementation?.instructions?.count { insn ->
-                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                    (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                         ((insn as ReferenceInstruction).reference as MethodReference).let {
                             it.definingClass == "Landroid/content/res/Resources;" &&
                                 it.name == "getString" &&
@@ -2839,14 +2892,14 @@ val incognitoBookmarksPatch = bytecodePatch(
             )
         }
 
-        // 10. Lh52.l(BookmarkId)V — replace both root title getString(0x7f140a7a) calls with 0-scratch-reg helper.
+        // 10. Lh52.l(BookmarkId)V — override root title getString(...) calls with 0-scratch-reg helper.
         run {
             val insns = h52SetTitleMethod.implementation!!.instructions.toList()
             val selfReg = h52SetTitleMethod.thisReg()
             val getStringMoveResIndices = insns.indices.filter { idx ->
                 val insn = insns[idx]
                 idx + 1 < insns.size &&
-                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                    (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                     insns[idx + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
                     ((insn as ReferenceInstruction).reference as MethodReference).let {
                         it.definingClass == "Landroid/content/res/Resources;" &&
@@ -2854,14 +2907,20 @@ val incognitoBookmarksPatch = bytecodePatch(
                             it.parameterTypes == listOf("I")
                     }
             }.map { it + 1 }
+            if (getStringMoveResIndices.isEmpty()) {
+                throw PatchException("Resources.getString(int) not found in Lh52.l.")
+            }
+
+            // Trace hoisted resource ID literals across branches; fall back to all getString sites in Lh52.l.
             val grouped = getStringMoveResIndices.groupBy { mrIdx ->
                 val resArgReg = insns[mrIdx - 1].invokeArgWords()[1]
-                findLastNarrowLiteral(insns, mrIdx - 1, resArgReg)
+                findLastIntLiteralRelaxed(insns, mrIdx - 1, resArgReg)
             }
             val rootTitleIndices = grouped.entries
                 .firstOrNull { it.key != null && it.value.size >= 2 }
                 ?.value
-                ?: throw PatchException("Expected repeated root title getString(int) resource ID in Lh52.l.")
+                ?: getStringMoveResIndices
+
             for (mrIdx in rootTitleIndices.sortedDescending()) {
                 val titleReg = (insns[mrIdx] as OneRegisterInstruction).registerA
                 if (selfReg > 15 || titleReg > 15) {
@@ -3037,7 +3096,9 @@ val incognitoBookmarksPatch = bytecodePatch(
             val jniIdx = insns.indexOfFirst { insn ->
                 insn.isInvokeOpcode() &&
                     ((insn as ReferenceInstruction).reference as MethodReference).let {
-                        it.definingClass == "LJ/N;" && it.parameterTypes.size == 5 && it.returnType == "Ljava/lang/Object;"
+                        it.definingClass == "LJ/N;" &&
+                            it.returnType == "Ljava/lang/Object;" &&
+                            it.parameterTypes.size in 4..5
                     }
             }
             if (jniIdx < 0) throw PatchException("LJ/N.OIJOO not found in Luw1.l.")
@@ -3047,16 +3108,18 @@ val incognitoBookmarksPatch = bytecodePatch(
                     ((insn as ReferenceInstruction).reference as FieldReference).definingClass == BOOKMARK_BRIDGE_TYPE
             } ?: throw PatchException("BookmarkBridge.c read not found in Luw1.l.")
             val modelReg = (insns[ptrGetIdx] as TwoRegisterInstruction).registerB
-            val args = insns[jniIdx].invokeArgWords() // [I, I, J(2), parentId, title]
-            val parentReg = args[4]
-            val titleReg = args[5]
+            val jniRef = (insns[jniIdx] as ReferenceInstruction).reference as MethodReference
+            val longWordIdx = jniRef.parameterTypes.map { it.toString() }.indexOf("J")
+            val args = insns[jniIdx].invokeArgWords() // ([switchId,] index, ptr(2), parentId, title)
+            val parentReg = args[longWordIdx + 2]
+            val titleReg = args[longWordIdx + 3]
             m.addInstructions(
                 ptrGetIdx,
                 "invoke-static { v$modelReg, v$parentReg, v$titleReg }, $vaultAddFolderIfVaultSmali",
             )
         }
 
-        // 16. BookmarkEditActivity.v1 — both inlined LJ/N.VIJJO sites (title mode=1, url mode=2; 0 scratch regs).
+        // 16. BookmarkEditActivity.v1 — both inlined LJ/N.VIJJO sites (title & URL; 0 scratch regs).
         run {
             val insns = bookmarkEditV1.implementation!!.instructions.toList()
             val jniSites = insns.indices.filter { idx ->
@@ -3066,10 +3129,20 @@ val incognitoBookmarksPatch = bytecodePatch(
                         it.definingClass == "LJ/N;" && it.parameterTypes == listOf("I", "I", "J", "J", "Ljava/lang/Object;")
                     }
             }
-            for (jniIdx in jniSites.sortedDescending()) {
-                val args = insns[jniIdx].invokeArgWords() // [mode, type, ptr(2), id(2), obj]
-                val mode = findLastNarrowLiteral(insns, jniIdx, args[0])
+            val urlSiteFlags = jniSites.map { jniIdx ->
+                val objReg = insns[jniIdx].invokeArgWords()[6]
+                isRegProducedAsType(insns, jniIdx, objReg, GURL_TYPE)
+            }
+            val useTypeDetection = urlSiteFlags.count { it } == 1
+
+            for ((sitePos, jniIdx) in jniSites.withIndex().reversed()) {
+                val args = insns[jniIdx].invokeArgWords() // [switchId, type, ptr(2), id(2), obj]
                 val objReg = args[6]
+                val isUrlSite = if (useTypeDetection) {
+                    urlSiteFlags[sitePos]
+                } else {
+                    findLastNarrowLiteral(insns, jniIdx, args[0]) == 2 || sitePos == jniSites.lastIndex
+                }
                 val ptrGetIdx = (jniIdx - 1 downTo 0).first { idx ->
                     val insn = insns[idx]
                     insn.opcode == Opcode.IGET_WIDE &&
@@ -3082,7 +3155,7 @@ val incognitoBookmarksPatch = bytecodePatch(
                 }
                 val modelReg = (insns[ptrGetIdx] as TwoRegisterInstruction).registerB
                 val idReg = (insns[idLowGetIdx] as TwoRegisterInstruction).registerB
-                val targetSmali = if (mode == 2) vaultSetUrlSmali else vaultSetTitleSmali
+                val targetSmali = if (isUrlSite) vaultSetUrlSmali else vaultSetTitleSmali
                 bookmarkEditV1.addInstructions(
                     ptrGetIdx,
                     "invoke-static { v$modelReg, v$idReg, v$objReg }, $targetSmali",
@@ -3289,7 +3362,7 @@ val incognitoBookmarksPatch = bytecodePatch(
             )
         }
 
-        // 21. Lxs7.b — inlined LJ/N.VIIJOOO search -> morpheVaultSearch(query, maxResults) -> jump to handler.
+        // 21. Lxs7.b — inlined LJ/N.VIIJOOO search -> morpheVaultSearchIfVault -> jump to handler (0 findDeadLowRegs).
         run {
             val insns = searchMethod.implementation!!.instructions.toList()
             val jniIdx = insns.indexOfFirst { insn ->
@@ -3302,16 +3375,16 @@ val incognitoBookmarksPatch = bytecodePatch(
             val longWordIdx = jniRef.parameterTypes.map { it.toString() }.indexOf("J")
             val jniArgs = insns[jniIdx].invokeArgWords()
             val maxResultsLit = (1 until longWordIdx)
-                .mapNotNull { findLastNarrowLiteral(insns, jniIdx, jniArgs[it]) }
+                .mapNotNull { findLastIntLiteralRelaxed(insns, jniIdx, jniArgs[it]) }
                 .firstOrNull { it > 1 }
                 ?: 0x1f4
+
             val modelGetIdx = insns.indexOfFirst { insn ->
                 insn.opcode == Opcode.IGET_OBJECT &&
                     ((insn as ReferenceInstruction).reference as FieldReference).type == BOOKMARK_MODEL_TYPE
             }
             if (modelGetIdx < 0) throw PatchException("BookmarkModel load not found in Lxs7.b.")
             val modelGet = insns[modelGetIdx] as TwoRegisterInstruction
-            val modelReg = modelGet.registerA
             val helperReg = modelGet.registerB
             val helperType = ((insns[modelGetIdx] as ReferenceInstruction).reference as FieldReference).definingClass
             val callbackIdx = (jniIdx + 1 until insns.size).firstOrNull { idx ->
@@ -3323,32 +3396,70 @@ val incognitoBookmarksPatch = bytecodePatch(
                     }
             } ?: throw PatchException("Search result handler invoke on $helperType not found in Lxs7.b.")
             val resultListReg = insns[callbackIdx].invokeArgWords()[1]
+
+            val ptrGetIdx = (jniIdx - 1 downTo 0).firstOrNull { idx ->
+                val insn = insns[idx]
+                insn.opcode == Opcode.IGET_WIDE &&
+                    ((insn as ReferenceInstruction).reference as FieldReference).definingClass == BOOKMARK_BRIDGE_TYPE
+            } ?: throw PatchException("BookmarkBridge.c read not found in Lxs7.b.")
+            val ptrGet = insns[ptrGetIdx] as TwoRegisterInstruction
+            val ptrReg = ptrGet.registerA
+            val modelReg = ptrGet.registerB
             val queryParamIdx = searchMethod.parameterTypes.indexOfFirst { it.toString() == "Ljava/lang/String;" }
             val queryReg = searchMethod.paramRegAt(queryParamIdx)
-            val scratch = findDeadLowRegs(
-                searchMethod,
-                insns,
-                modelGetIdx + 1,
-                1,
-                exclude = setOf(modelReg, queryReg, helperReg),
-            )[0]
+
             val maxLitHex = "0x${maxResultsLit.toString(16)}"
             val maxLitInsn = if (maxResultsLit in Short.MIN_VALUE..Short.MAX_VALUE) {
-                "const/16 v$scratch, $maxLitHex"
+                "const/16 v0, $maxLitHex"
             } else {
-                "const v$scratch, $maxLitHex"
+                "const v0, $maxLitHex"
+            }
+            val vaultSearchIfVaultSmali = bridgeClass.addSyntheticStaticMethod(
+                name = M_VAULT_SEARCH_IF_VAULT,
+                paramTypes = listOf(BOOKMARK_BRIDGE_TYPE, "Ljava/lang/String;"),
+                returnType = "Ljava/util/ArrayList;",
+                registerCount = 3, // v0 local, p0=v1 (BookmarkBridge), p1=v2 (String)
+                bodySmali = """
+                    if-eqz p0, :ret_null
+                    iget-boolean v0, p0, $isVaultFieldSmali
+                    if-eqz v0, :ret_null
+                    $maxLitInsn
+                    invoke-static { p1, v0 }, $vaultSearchSmali
+                    move-result-object v0
+                    return-object v0
+                    :ret_null
+                    const/4 v0, 0x0
+                    return-object v0
+                """,
+            )
+
+            // Both ptrReg and ptrReg+1 are overwritten by `iget-wide` on the normal path; pick the one != modelReg.
+            val safeScratch = when {
+                ptrReg != modelReg && ptrReg <= 15 -> ptrReg
+                (ptrReg + 1) != modelReg && (ptrReg + 1) <= 15 -> ptrReg + 1
+                else -> findDeadLowRegs(
+                    searchMethod,
+                    insns,
+                    ptrGetIdx,
+                    1,
+                    exclude = setOf(modelReg, queryReg, helperReg),
+                )[0]
+            }
+            val invokeVaultSearch = if (queryReg <= 15) {
+                "invoke-static { v$modelReg, v$queryReg }, $vaultSearchIfVaultSmali"
+            } else {
+                "move-object/from16 v$safeScratch, v$queryReg\ninvoke-static { v$modelReg, v$safeScratch }, $vaultSearchIfVaultSmali"
             }
             searchMethod.addInstructionsWithLabels(
-                modelGetIdx + 1,
+                ptrGetIdx,
                 """
-                    iget-boolean v$scratch, v$modelReg, $isVaultFieldSmali
-                    if-eqz v$scratch, :morphe_xs7_normal
-                    $maxLitInsn
-                    invoke-static { v$queryReg, v$scratch }, $vaultSearchSmali
-                    move-result-object v$resultListReg
+                    $invokeVaultSearch
+                    move-result-object v$safeScratch
+                    if-eqz v$safeScratch, :morphe_xs7_normal
+                    move-object/from16 v$resultListReg, v$safeScratch
                     goto :morphe_xs7_callback
                 """.trimIndent(),
-                ExternalLabel("morphe_xs7_normal", insns[modelGetIdx + 1]),
+                ExternalLabel("morphe_xs7_normal", insns[ptrGetIdx]),
                 ExternalLabel("morphe_xs7_callback", insns[callbackIdx]),
             )
         }
