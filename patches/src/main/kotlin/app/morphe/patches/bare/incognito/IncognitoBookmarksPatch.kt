@@ -1843,7 +1843,7 @@ val incognitoBookmarksPatch = bytecodePatch(
         // =====================================================================
 
         // 2a. Bare screenshot policy Lsqd.g(Profile, Z)Z
-        val screenshotPolicySmali = incognitoScreenshotPolicyFingerprint.method.toSmali()
+        val screenshotPolicySmali = vaultScreenshotPolicyFingerprint.method.toSmali()
 
         // 2b. Walk BookmarkActivity superclass chain to Ll03 (ChromeBaseAppCompatActivity)
         var cursorType: String? = BOOKMARK_ACTIVITY_TYPE
