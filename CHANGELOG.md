@@ -1,3 +1,9 @@
+## [1.1.0-dev.37](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.36...v1.1.0-dev.37) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **bare:** Add M_VAULT_SEARCH_IF_VAULT constant and refactor methods ([b7f63d4](https://github.com/ireetul/Bare-Patches/commit/b7f63d40eea48d8458ba22ddac6f4114e5baaabb))
+
 ## [1.1.0-dev.36](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.35...v1.1.0-dev.36) (2026-12-23)
 
 ### 🐛 Bug Fixes
