@@ -1,3 +1,9 @@
+## [1.1.0-dev.35](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.34...v1.1.0-dev.35) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* **bare:** Add methods to handle toolbar menu inflation and item ID ([822ceff](https://github.com/ireetul/Bare-Patches/commit/822ceff38670b39c6a06d52442c565e6e9e39b53))
+
 ## [1.1.0-dev.34](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.33...v1.1.0-dev.34) (2026-12-23)
 
 ### ✨ New Features
