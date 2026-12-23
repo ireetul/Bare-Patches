@@ -198,14 +198,27 @@ val zarchiverProPureBlackBordersPatch = resourcePatch(
         document("res/values/styles.xml").use { doc ->
             val blackActionBar = doc.upsertStyle(
                 name = "ZArchiver.BlackActionBar",
-                parent = "AppTheme.Amoled.Color.ActionBar",
+                parent = "@style/AppTheme.Amoled.Color.ActionBar",
             )
             doc.upsertStyleItem(blackActionBar, "android:background", "@drawable/zarchiver_black_toolbar_border")
 
+            val blackAlertDialog = doc.upsertStyle(
+                name = "ZArchiver.BlackBorderAlertDialog",
+                parent = "@android:style/ThemeOverlay.Material.Dialog.Alert",
+            )
+            doc.upsertStyleItem(blackAlertDialog, "android:windowIsFloating", "true")
+            doc.upsertStyleItem(blackAlertDialog, "android:backgroundDimEnabled", "true")
+            doc.upsertStyleItem(blackAlertDialog, "android:windowBackground", "@drawable/zarchiver_black_dialog_bg")
+            doc.upsertStyleItem(blackAlertDialog, "android:colorBackground", PURE_BLACK)
+            doc.upsertStyleItem(blackAlertDialog, "android:colorBackgroundFloating", PURE_BLACK)
+            doc.upsertStyleItem(blackAlertDialog, "android:listDivider", "@drawable/zarchiver_border_divider")
+
             val blackDialog = doc.upsertStyle(
                 name = "ZArchiver.BlackBorderDialog",
-                parent = "android:Theme.Material.Dialog.Alert",
+                parent = "@android:style/ThemeOverlay.Material.Dialog",
             )
+            doc.upsertStyleItem(blackDialog, "android:windowIsFloating", "true")
+            doc.upsertStyleItem(blackDialog, "android:backgroundDimEnabled", "true")
             doc.upsertStyleItem(blackDialog, "android:windowBackground", "@drawable/zarchiver_black_dialog_bg")
             doc.upsertStyleItem(blackDialog, "android:colorBackground", PURE_BLACK)
             doc.upsertStyleItem(blackDialog, "android:colorBackgroundFloating", PURE_BLACK)
@@ -213,7 +226,7 @@ val zarchiverProPureBlackBordersPatch = resourcePatch(
 
             val blackPopup = doc.upsertStyle(
                 name = "ZArchiver.BlackBorderPopup",
-                parent = "android:Widget.Material.PopupMenu",
+                parent = "@android:style/Widget.Material.PopupMenu",
             )
             doc.upsertStyleItem(blackPopup, "android:popupBackground", "@drawable/zarchiver_black_popup_bg")
 
@@ -232,7 +245,7 @@ val zarchiverProPureBlackBordersPatch = resourcePatch(
                     doc.upsertStyleItem(style, "android:windowBackground", PURE_BLACK)
                     doc.upsertStyleItem(style, "android:colorBackground", PURE_BLACK)
                     doc.upsertStyleItem(style, "android:colorBackgroundFloating", PURE_BLACK)
-                    doc.upsertStyleItem(style, "android:alertDialogTheme", "@style/ZArchiver.BlackBorderDialog")
+                    doc.upsertStyleItem(style, "android:alertDialogTheme", "@style/ZArchiver.BlackBorderAlertDialog")
                     doc.upsertStyleItem(style, "android:dialogTheme", "@style/ZArchiver.BlackBorderDialog")
                     doc.upsertStyleItem(style, "android:popupMenuStyle", "@style/ZArchiver.BlackBorderPopup")
                     doc.upsertStyleItem(style, "android:actionOverflowMenuStyle", "@style/ZArchiver.BlackBorderPopup")
@@ -371,4 +384,3 @@ private fun Document.upsertStyleItem(style: Element, itemName: String, itemValue
     newItem.textContent = itemValue
     style.appendChild(newItem)
 }
- 
