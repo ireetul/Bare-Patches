@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T04:39:16",
-  "description": "## [1.1.0-dev.40](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.39...v1.1.0-dev.40) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **zarchiverpro:** Update styles for black-themed dialogs and popups ([7921f34](https://github.com/ireetul/Bare-Patches/commit/7921f3439a8930eff9851395bc43611de2ded0b9))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.40/patches-1.1.0-dev.40.mpp",
+  "created_at": "2026-12-23T05:09:48",
+  "description": "## [1.1.0-dev.41](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.40...v1.1.0-dev.41) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* **bare:** remove Incognito Bookmarks patch ([f135c26](https://github.com/ireetul/Bare-Patches/commit/f135c2652ce8b13863c0ef1562b1ad8850173546))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.41/patches-1.1.0-dev.41.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.40"
+  "version": "1.1.0-dev.41"
 }
