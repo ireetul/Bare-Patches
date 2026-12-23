@@ -4,6 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fingerprint
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -16,7 +18,14 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-private const val ZARCHIVER_PRO_PACKAGE = "ru.zdevs.zarchiver.pro"
+private val ZARCHIVER_PRO = Compatibility(
+    name = "ZArchiver Pro",
+    packageName = "ru.zdevs.zarchiver.pro",
+    targets = listOf(
+        AppTarget(version = "1.0.10"),
+    ),
+)
+
 private const val PURE_BLACK = "#ff000000"
 private const val BORDER_COLOR = "#ff383838"
 private const val DIVIDER_COLOR = "#ff262626"
@@ -71,7 +80,7 @@ val zarchiverProImmersivePatch = resourcePatch(
     name = "Immersive mode (hide status bar)",
     description = "Hides the status bar across ZArchiver Pro screens while extending into the display cutout.",
 ) {
-    compatibleWith(ZARCHIVER_PRO_PACKAGE)
+    compatibleWith(ZARCHIVER_PRO)
 
     execute {
         var patched = 0
@@ -105,7 +114,7 @@ val zarchiverProPureBlackBordersPatch = resourcePatch(
     name = "AMOLED pure black with borders",
     description = "Turns Solid color background, AMOLED Settings, dialogs, options menus, and the Black toolbar pure #000000 with 1dp borders.",
 ) {
-    compatibleWith(ZARCHIVER_PRO_PACKAGE)
+    compatibleWith(ZARCHIVER_PRO)
 
     execute {
         get("res/drawable", copy = false).mkdirs()
@@ -294,7 +303,7 @@ val zarchiverProBlackToolbarOptionPatch = bytecodePatch(
     name = "Black toolbar color option",
     description = "Turns the 'Dark Grey' entry in Toolbar color into 'Black' (#000000) with a pure-black swatch.",
 ) {
-    compatibleWith(ZARCHIVER_PRO_PACKAGE)
+    compatibleWith(ZARCHIVER_PRO)
     dependsOn(zarchiverProPureBlackBordersPatch)
 
     execute {
