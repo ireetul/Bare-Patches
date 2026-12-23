@@ -74,10 +74,25 @@ private const val M_CLEAR_SAF_IF_FAILED = "morpheClearSafIfFailed"
 private const val M_TRY_HANDLE_NORMAL_IMPORT = "morpheTryHandleNormalImportMenu"
 private const val M_GET_ROW_MENU_PROFILE = "morpheGetRowMenuProfile"
 
+private val JNI_SEARCH_SUFFIX = listOf("J", "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;")
+private val JNI_MOVE_REORDER_SUFFIX = listOf("J", "Ljava/lang/Object;", "Ljava/lang/Object;")
+
 private fun FieldReference.toSmali() = "$definingClass->$name:$type"
 
 private fun MethodReference.toSmali() =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun MethodReference.isJniVoidWithSuffix(
+    suffix: List<String>,
+    minLeadingInts: Int,
+    maxLeadingInts: Int,
+): Boolean {
+    if (definingClass != "LJ/N;" || returnType != "V") return false
+    val params = parameterTypes.map { it.toString() }
+    val leadingCount = params.size - suffix.size
+    if (leadingCount !in minLeadingInts..maxLeadingInts) return false
+    return params.take(leadingCount).all { it == "I" } && params.drop(leadingCount) == suffix
+}
 
 private fun BytecodePatchContext.findClassDefOrNull(type: String): ClassDef? {
     if (!type.startsWith("L") ||
@@ -2266,27 +2281,32 @@ val incognitoBookmarksPatch = bytecodePatch(
                 } == true)
         } ?: throw PatchException("Lo32.n(state)V not found.")
 
-        // Resolve Lxs7.b (inlined LJ/N.VIIJOOO(...)V search) from Lo32's field classes.
-        var searchMethodFound: MutableMethod? = null
+        // Resolve Lxs7.b (inlined LJ/N.VIIJOOO search) across Lo32 fields + folderPickerS1 / m22Init instantiations.
+        val searchCandidateTypes = LinkedHashSet<String>()
         for (f in o32Class.instanceFields) {
-            if (f.type.startsWith("Lorg/chromium/")) continue
-            val cd = findClassDefOrNull(f.type) ?: continue
+            if (!f.type.startsWith("Lorg/chromium/")) searchCandidateTypes.add(f.type)
+        }
+        for (mInsns in listOfNotNull(
+            folderPickerS1.implementation?.instructions,
+            m22Init.implementation?.instructions,
+        )) {
+            for (insn in mInsns) {
+                if (insn.opcode == Opcode.NEW_INSTANCE) {
+                    val t = ((insn as ReferenceInstruction).reference as TypeReference).type
+                    if (!t.startsWith("Lorg/chromium/")) searchCandidateTypes.add(t)
+                }
+            }
+        }
+        var searchMethodFound: MutableMethod? = null
+        for (candType in searchCandidateTypes) {
+            val cd = findClassDefOrNull(candType) ?: continue
             val m = cd.methods.firstOrNull { cand ->
-                cand.implementation?.instructions?.any { insn ->
-                    insn.isInvokeOpcode() &&
-                        ((insn as ReferenceInstruction).reference as MethodReference).let { r ->
-                            r.definingClass == "LJ/N;" &&
-                                r.parameterTypes == listOf(
-                                    "I",
-                                    "I",
-                                    "J",
-                                    "Ljava/lang/Object;",
-                                    "Ljava/lang/Object;",
-                                    "Ljava/lang/Object;",
-                                ) &&
-                                r.returnType == "V"
-                        }
-                } == true
+                cand.parameterTypes.any { it.toString() == "Ljava/lang/String;" } &&
+                    (cand.implementation?.instructions?.any { insn ->
+                        insn.isInvokeOpcode() &&
+                            ((insn as ReferenceInstruction).reference as MethodReference)
+                                .isJniVoidWithSuffix(JNI_SEARCH_SUFFIX, minLeadingInts = 1, maxLeadingInts = 3)
+                    } == true)
             } ?: continue
             val searchClass = mutableClassDefBy(cd.type)
             searchMethodFound = searchClass.methods.single {
@@ -3144,9 +3164,8 @@ val incognitoBookmarksPatch = bytecodePatch(
 
             val jniIdx = insns.indexOfFirst { insn ->
                 insn.isInvokeOpcode() &&
-                    ((insn as ReferenceInstruction).reference as MethodReference).let {
-                        it.definingClass == "LJ/N;" && it.parameterTypes == listOf("I", "J", "Ljava/lang/Object;", "Ljava/lang/Object;")
-                    }
+                    ((insn as ReferenceInstruction).reference as MethodReference)
+                        .isJniVoidWithSuffix(JNI_MOVE_REORDER_SUFFIX, minLeadingInts = 1, maxLeadingInts = 2)
             }
             if (jniIdx < 0) throw PatchException("LJ/N.VIJOO not found in Ld12.run.")
             val ptrGetIdx = (jniIdx - 1 downTo 0).first { idx ->
@@ -3155,18 +3174,19 @@ val incognitoBookmarksPatch = bytecodePatch(
                     ((insn as ReferenceInstruction).reference as FieldReference).definingClass == BOOKMARK_BRIDGE_TYPE
             }
             val modelReg = (insns[ptrGetIdx] as TwoRegisterInstruction).registerB
-            val args = insns[jniIdx].invokeArgWords() // [index, ptr(2), itemId, newParentId]
-            val indexReg = args[0]
-            val itemIdReg = args[3]
-            val newParentReg = args[4]
+            val jniRef = (insns[jniIdx] as ReferenceInstruction).reference as MethodReference
+            val longWordIdx = jniRef.parameterTypes.map { it.toString() }.indexOf("J")
+            val args = insns[jniIdx].invokeArgWords() // ([switchId,] index, ptr(2), itemId, newParentId)
+            val indexReg = args[longWordIdx - 1]
+            val itemIdReg = args[longWordIdx + 2]
+            val newParentReg = args[longWordIdx + 3]
 
             val patchMove = {
                 val cur = m.implementation!!.instructions.toList()
                 val curJni = cur.indexOfFirst { insn ->
                     insn.isInvokeOpcode() &&
-                        ((insn as ReferenceInstruction).reference as MethodReference).let {
-                            it.definingClass == "LJ/N;" && it.parameterTypes == listOf("I", "J", "Ljava/lang/Object;", "Ljava/lang/Object;")
-                        }
+                        ((insn as ReferenceInstruction).reference as MethodReference)
+                            .isJniVoidWithSuffix(JNI_MOVE_REORDER_SUFFIX, minLeadingInts = 1, maxLeadingInts = 2)
                 }
                 val curPtr = (curJni - 1 downTo 0).first { idx ->
                     cur[idx].opcode == Opcode.IGET_WIDE &&
@@ -3216,9 +3236,8 @@ val incognitoBookmarksPatch = bytecodePatch(
             val insns = o32ReorderMethod.implementation!!.instructions.toList()
             val jniIdx = insns.indexOfFirst { insn ->
                 insn.isInvokeOpcode() &&
-                    ((insn as ReferenceInstruction).reference as MethodReference).let {
-                        it.definingClass == "LJ/N;" && it.parameterTypes == listOf("J", "Ljava/lang/Object;", "Ljava/lang/Object;")
-                    }
+                    ((insn as ReferenceInstruction).reference as MethodReference)
+                        .isJniVoidWithSuffix(JNI_MOVE_REORDER_SUFFIX, minLeadingInts = 0, maxLeadingInts = 1)
             }
             if (jniIdx < 0) throw PatchException("LJ/N.VJOO not found in Lo32.x.")
             val ptrGetIdx = (jniIdx - 1 downTo 0).first { idx ->
@@ -3227,9 +3246,11 @@ val incognitoBookmarksPatch = bytecodePatch(
                     ((insn as ReferenceInstruction).reference as FieldReference).definingClass == BOOKMARK_BRIDGE_TYPE
             }
             val modelReg = (insns[ptrGetIdx] as TwoRegisterInstruction).registerB
-            val args = insns[jniIdx].invokeArgWords() // [ptr(2), parentId, orderedIds]
-            val parentReg = args[2]
-            val orderedIdsReg = args[3]
+            val jniRef = (insns[jniIdx] as ReferenceInstruction).reference as MethodReference
+            val longWordIdx = jniRef.parameterTypes.map { it.toString() }.indexOf("J")
+            val args = insns[jniIdx].invokeArgWords() // ([switchId,] ptr(2), parentId, orderedIds)
+            val parentReg = args[longWordIdx + 2]
+            val orderedIdsReg = args[longWordIdx + 3]
             o32ReorderMethod.addInstructions(
                 ptrGetIdx,
                 "invoke-static { v$modelReg, v$parentReg, v$orderedIdsReg }, $vaultReorderSmali",
@@ -3268,27 +3289,22 @@ val incognitoBookmarksPatch = bytecodePatch(
             )
         }
 
-        // 21. Lxs7.b — inlined LJ/N.VIIJOOO(...)V search -> morpheVaultSearch(query, maxResults) -> jump to handler.
+        // 21. Lxs7.b — inlined LJ/N.VIIJOOO search -> morpheVaultSearch(query, maxResults) -> jump to handler.
         run {
             val insns = searchMethod.implementation!!.instructions.toList()
             val jniIdx = insns.indexOfFirst { insn ->
                 insn.isInvokeOpcode() &&
-                    ((insn as ReferenceInstruction).reference as MethodReference).let {
-                        it.definingClass == "LJ/N;" &&
-                            it.parameterTypes == listOf(
-                                "I",
-                                "I",
-                                "J",
-                                "Ljava/lang/Object;",
-                                "Ljava/lang/Object;",
-                                "Ljava/lang/Object;",
-                            ) &&
-                            it.returnType == "V"
-                    }
+                    ((insn as ReferenceInstruction).reference as MethodReference)
+                        .isJniVoidWithSuffix(JNI_SEARCH_SUFFIX, minLeadingInts = 1, maxLeadingInts = 3)
             }
             if (jniIdx < 0) throw PatchException("LJ/N.VIIJOOO(...)V not found in Lxs7.b.")
-            val jniArgs = insns[jniIdx].invokeArgWords() // [mode, maxResults, ptr(2), query, tags, outList]
-            val maxResultsLit = findLastNarrowLiteral(insns, jniIdx, jniArgs[1]) ?: 0x1f4
+            val jniRef = (insns[jniIdx] as ReferenceInstruction).reference as MethodReference
+            val longWordIdx = jniRef.parameterTypes.map { it.toString() }.indexOf("J")
+            val jniArgs = insns[jniIdx].invokeArgWords()
+            val maxResultsLit = (1 until longWordIdx)
+                .mapNotNull { findLastNarrowLiteral(insns, jniIdx, jniArgs[it]) }
+                .firstOrNull { it > 1 }
+                ?: 0x1f4
             val modelGetIdx = insns.indexOfFirst { insn ->
                 insn.opcode == Opcode.IGET_OBJECT &&
                     ((insn as ReferenceInstruction).reference as FieldReference).type == BOOKMARK_MODEL_TYPE
@@ -3307,7 +3323,7 @@ val incognitoBookmarksPatch = bytecodePatch(
                     }
             } ?: throw PatchException("Search result handler invoke on $helperType not found in Lxs7.b.")
             val resultListReg = insns[callbackIdx].invokeArgWords()[1]
-            val queryParamIdx = searchMethod.parameterTypes.indexOf("Ljava/lang/String;")
+            val queryParamIdx = searchMethod.parameterTypes.indexOfFirst { it.toString() == "Ljava/lang/String;" }
             val queryReg = searchMethod.paramRegAt(queryParamIdx)
             val scratch = findDeadLowRegs(
                 searchMethod,
