@@ -1,3 +1,9 @@
+## [1.1.0-dev.42](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.41...v1.1.0-dev.42) (2026-12-23)
+
+### ✨ New Features
+
+* **bare:** Add patch to disable pull-to-refresh gesture ([c065447](https://github.com/ireetul/Bare-Patches/commit/c06544723b74c3a4f1cd890a5463c61f29449682))
+
 ## [1.1.0-dev.41](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.40...v1.1.0-dev.41) (2026-12-23)
 
 ### 🐛 Bug Fixes

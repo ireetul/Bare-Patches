@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.41** (`dev`) · **17 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.42** (`dev`) · **18 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 |---|---|
 | **Always lock Incognito** | Requires screen-lock or biometric authentication even when opening a brand-new Incognito tab. Stays unlocked while Bare remains in the foreground and re-locks on app background or screen lock (requires Bare's 'Lock Incognito tabs' setting to be enabled). |
 | **Decouple Incognito screenshot blocking** | Separates 'Block screenshots in Incognito' from 'Lock Incognito tabs' so screenshot blocking stays independently toggleable and only activates when explicitly enabled. |
+| **Disable pull-to-refresh** | Disables the pull-to-refresh overscroll gesture while keeping edge navigation gestures intact. |
 | **Fix Bare menu bottom bar backdrop** | Restores a solid backdrop behind the bottom address bar while the Bare menu is open. |
 | **Fix immersive status bar layout glitches** | Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area. |
 | **Hide status bar by default** | Enables Bare Browser's built-in immersive status bar mode on launch. |
