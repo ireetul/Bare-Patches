@@ -142,25 +142,33 @@ val ntpClockPatch = bytecodePatch(
                 invoke-virtual {v2, v3}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
                 invoke-virtual {v2, v3}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
                 const-string v3, "sans-serif-black"
-                const/4 v4, 0x1
+                const/4 v4, 0x0
                 invoke-static {v3, v4}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
                 move-result-object v3
-                sget v4, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-                add-int/lit8 v4, v4, -0x1c
-                if-ltz v4, :ntp_clock_apply_tf
-                const/16 v4, 0x384
-                const/4 v5, 0x0
-                invoke-static {v3, v4, v5}, Landroid/graphics/Typeface;->create(Landroid/graphics/Typeface;IZ)Landroid/graphics/Typeface;
-                move-result-object v3
-
-                :ntp_clock_apply_tf
                 invoke-virtual {v2, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
-                const/4 v4, 0x0
                 invoke-virtual {v2, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
                 const/4 v3, 0x1
                 invoke-virtual {v2, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
                 const/high16 v4, 0x42b00000
                 invoke-virtual {v2, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
+                const/high16 v4, 0x3d000000
+                invoke-virtual {v2, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
+                invoke-virtual {v2}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v3
+                sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Join;->ROUND:Landroid/graphics/Paint${'$'}Join;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Cap;->ROUND:Landroid/graphics/Paint${'$'}Cap;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
+                invoke-virtual {v2}, Landroid/widget/TextView;->getTextSize()F
+                move-result v4
+                const/high16 v5, 0x3d800000
+                mul-float/2addr v4, v5
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+                float-to-int v5, v4
+                add-int/lit8 v5, v5, 0x2
+                invoke-virtual {v2, v5, v5, v5, v5}, Landroid/view/View;->setPadding(IIII)V
                 const/high16 v4, 0x3f800000
                 invoke-virtual {v2, v4}, Landroid/view/View;->setTranslationZ(F)V
                 new-instance v3, Landroid/widget/FrameLayout${'$'}LayoutParams;
