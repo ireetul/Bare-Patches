@@ -142,10 +142,20 @@ val ntpClockPatch = bytecodePatch(
                 invoke-virtual {v2, v3}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
                 invoke-virtual {v2, v3}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
                 const-string v3, "sans-serif-black"
-                const/4 v4, 0x0
+                const/4 v4, 0x1
                 invoke-static {v3, v4}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
                 move-result-object v3
+                sget v4, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                add-int/lit8 v4, v4, -0x1c
+                if-ltz v4, :ntp_clock_apply_tf
+                const/16 v4, 0x384
+                const/4 v5, 0x0
+                invoke-static {v3, v4, v5}, Landroid/graphics/Typeface;->create(Landroid/graphics/Typeface;IZ)Landroid/graphics/Typeface;
+                move-result-object v3
+
+                :ntp_clock_apply_tf
                 invoke-virtual {v2, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
+                const/4 v4, 0x0
                 invoke-virtual {v2, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
                 const/4 v3, 0x1
                 invoke-virtual {v2, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
