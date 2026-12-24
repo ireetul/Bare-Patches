@@ -173,9 +173,11 @@ val ntpClockPatch = bytecodePatch(
                 invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
                 const/16 v4, 0x15
                 invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
-                const/high16 v4, 0x42b00000
+                const/high16 v4, 0x429c0000
                 invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
-                const/high16 v4, 0x3d000000
+                const v4, 0x3f87ae14
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setTextScaleX(F)V
+                const v4, 0x3d75c28f
                 invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
                 invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
                 move-result-object v3
@@ -220,10 +222,8 @@ val ntpClockPatch = bytecodePatch(
                 invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
                 const/16 v4, 0x11
                 invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
-                const/high16 v4, 0x42b00000
+                const/high16 v4, 0x429c0000
                 invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
-                const/high16 v4, 0x3d000000
-                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
                 invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
                 move-result-object v3
                 sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
@@ -246,16 +246,9 @@ val ntpClockPatch = bytecodePatch(
                 float-to-int v5, v5
                 add-int/lit8 v5, v5, 0x1
                 invoke-virtual {v0, v5, v3, v5, v3}, Landroid/view/View;->setPadding(IIII)V
-                add-int/lit8 v4, v3, -0x2
-                shr-int/lit8 v4, v4, 0x1
-                add-int/lit8 v4, v4, 0x1
-                add-int/2addr v4, v5
-                neg-int v4, v4
                 new-instance v3, Landroid/widget/LinearLayout${'$'}LayoutParams;
-                const/4 v5, -0x2
-                invoke-direct {v3, v5, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
-                iput v4, v3, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->leftMargin:I
-                iput v4, v3, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->rightMargin:I
+                const/4 v4, -0x2
+                invoke-direct {v3, v4, v4}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
                 invoke-virtual {v2, v0, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
 
                 # Child 2: Minutes ("mm"), left-aligned with weight 1
@@ -274,9 +267,11 @@ val ntpClockPatch = bytecodePatch(
                 invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
                 const/16 v4, 0x13
                 invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
-                const/high16 v4, 0x42b00000
+                const/high16 v4, 0x429c0000
                 invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
-                const/high16 v4, 0x3d000000
+                const v4, 0x3f87ae14
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setTextScaleX(F)V
+                const v4, 0x3d75c28f
                 invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
                 invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
                 move-result-object v3
