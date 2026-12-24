@@ -1,3 +1,9 @@
+## [1.1.0-dev.47](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.46...v1.1.0-dev.47) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **bare:** Refactor NTP clock layout and text properties ([c1da7be](https://github.com/ireetul/Bare-Patches/commit/c1da7be10df7bb4de5e5e0fd6f6b22c21822e0ae))
+
 ## [1.1.0-dev.46](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.45...v1.1.0-dev.46) (2026-12-24)
 
 ### 🐛 Bug Fixes
