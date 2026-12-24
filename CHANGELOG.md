@@ -1,3 +1,9 @@
+## [1.1.0-dev.44](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.43...v1.1.0-dev.44) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **bare:** Update TextClock formatting and Typeface settings ([17a5310](https://github.com/ireetul/Bare-Patches/commit/17a5310004b9b1c91998968eee4ea08144d43292))
+
 ## [1.1.0-dev.43](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.42...v1.1.0-dev.43) (2026-12-23)
 
 ### ✨ New Features
