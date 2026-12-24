@@ -1,3 +1,9 @@
+## [1.1.0-dev.45](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.44...v1.1.0-dev.45) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **bare:** Refactor TextClock appearance and layout settings ([c410b66](https://github.com/ireetul/Bare-Patches/commit/c410b66d9d878bbbc4c40c5e222872a359418715))
+
 ## [1.1.0-dev.44](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.43...v1.1.0-dev.44) (2026-12-24)
 
 ### 🐛 Bug Fixes
