@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T15:54:09",
-  "description": "## [1.1.0-dev.43](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.42...v1.1.0-dev.43) (2026-12-23)\n\n### ✨ New Features\n\n* **bare:** added New Tab Page 24-hour clock patch  Adds a centered sans-serif-black 24-hour TextClock to the regular New Tab Page with automatic light/dark text contrast. ([3f7d5b2](https://github.com/ireetul/Bare-Patches/commit/3f7d5b2b06bc92da4a7bb8b8f32d94d8e8b1f926))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.43/patches-1.1.0-dev.43.mpp",
+  "created_at": "2026-12-24T03:12:45",
+  "description": "## [1.1.0-dev.44](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.43...v1.1.0-dev.44) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **bare:** Update TextClock formatting and Typeface settings ([17a5310](https://github.com/ireetul/Bare-Patches/commit/17a5310004b9b1c91998968eee4ea08144d43292))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.44/patches-1.1.0-dev.44.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.43"
+  "version": "1.1.0-dev.44"
 }
