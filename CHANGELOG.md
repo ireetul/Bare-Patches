@@ -1,3 +1,9 @@
+## [1.1.0-dev.48](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.47...v1.1.0-dev.48) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **bare:** Adjust TextView properties in NewTabPageClockPatch ([5ff9467](https://github.com/ireetul/Bare-Patches/commit/5ff9467c8df33bf51bd259f68822b3d5363a4a48))
+
 ## [1.1.0-dev.47](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.46...v1.1.0-dev.47) (2026-12-24)
 
 ### 🐛 Bug Fixes
