@@ -1,3 +1,9 @@
+## [1.1.0-dev.46](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.45...v1.1.0-dev.46) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **bare:** Refactor NewTabPageClockPatch to use LinearLayout ([b1cdd4e](https://github.com/ireetul/Bare-Patches/commit/b1cdd4e4e7299a4d686b6b56fbee57cb5e6cab7d))
+
 ## [1.1.0-dev.45](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.44...v1.1.0-dev.45) (2026-12-24)
 
 ### 🐛 Bug Fixes
