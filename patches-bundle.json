@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-24T06:26:46",
-  "description": "## [1.1.0-dev.45](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.44...v1.1.0-dev.45) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **bare:** Refactor TextClock appearance and layout settings ([c410b66](https://github.com/ireetul/Bare-Patches/commit/c410b66d9d878bbbc4c40c5e222872a359418715))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.45/patches-1.1.0-dev.45.mpp",
+  "created_at": "2026-12-24T07:07:46",
+  "description": "## [1.1.0-dev.46](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.45...v1.1.0-dev.46) (2026-12-24)\n\n### 🐛 Bug Fixes\n\n* **bare:** Refactor NewTabPageClockPatch to use LinearLayout ([b1cdd4e](https://github.com/ireetul/Bare-Patches/commit/b1cdd4e4e7299a4d686b6b56fbee57cb5e6cab7d))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.46/patches-1.1.0-dev.46.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.45"
+  "version": "1.1.0-dev.46"
 }
