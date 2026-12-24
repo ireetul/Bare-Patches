@@ -134,6 +134,7 @@ val ntpClockPatch = bytecodePatch(
                 move-result-object v2
                 if-nez v2, :ntp_clock_existing
 
+                # Container: full-width horizontal LinearLayout centered in the NTP root
                 new-instance v2, Landroid/widget/LinearLayout;
                 invoke-direct {v2, v1}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
                 const v3, 0x0badc10c
@@ -141,7 +142,10 @@ val ntpClockPatch = bytecodePatch(
                 const/4 v3, 0x0
                 invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->setOrientation(I)V
                 invoke-virtual {v2, v3}, Landroid/view/View;->setLayoutDirection(I)V
-                const/16 v3, 0x10
+                invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->setBaselineAligned(Z)V
+                invoke-virtual {v2, v3}, Landroid/view/ViewGroup;->setClipChildren(Z)V
+                invoke-virtual {v2, v3}, Landroid/view/ViewGroup;->setClipToPadding(Z)V
+                const/16 v3, 0x11
                 invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->setGravity(I)V
                 const/high16 v3, 0x3f800000
                 invoke-virtual {v2, v3}, Landroid/view/View;->setTranslationZ(F)V
@@ -153,134 +157,202 @@ val ntpClockPatch = bytecodePatch(
                 iput v4, v3, Landroid/widget/FrameLayout${'$'}LayoutParams;->gravity:I
                 invoke-virtual {v0, v2, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
 
+                # Child 0: Hours ("HH"), right-aligned with weight 1
+                new-instance v0, Landroid/widget/TextClock;
+                invoke-direct {v0, v1}, Landroid/widget/TextClock;-><init>(Landroid/content/Context;)V
+                const-string v3, "HH"
+                invoke-virtual {v0, v3}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
+                invoke-virtual {v0, v3}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
                 const-string v3, "sans-serif-black"
                 const/4 v4, 0x0
                 invoke-static {v3, v4}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
-                move-result-object v0
-
-                new-instance v3, Landroid/widget/TextClock;
-                invoke-direct {v3, v1}, Landroid/widget/TextClock;-><init>(Landroid/content/Context;)V
-                const-string v4, "HH"
-                invoke-virtual {v3, v4}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
-                invoke-virtual {v3, v4}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
-                invoke-virtual {v3, v0}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
-                const/4 v4, 0x0
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
-                const/4 v4, 0x1
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setSingleLine(Z)V
-                const/high16 v5, 0x42b00000
-                invoke-virtual {v3, v4, v5}, Landroid/widget/TextView;->setTextSize(IF)V
-                const/high16 v4, 0x3d000000
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
+                move-result-object v3
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
+                const/4 v3, 0x1
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
                 const/16 v4, 0x15
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setGravity(I)V
-                invoke-virtual {v3}, Landroid/widget/TextView;->getTextSize()F
-                move-result v4
-                const/high16 v5, 0x3d500000
-                mul-float/2addr v4, v5
-                invoke-virtual {v3}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
-                move-result-object v5
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeWidth(F)V
-                sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
-                sget-object v4, Landroid/graphics/Paint${'$'}Join;->ROUND:Landroid/graphics/Paint${'$'}Join;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
-                sget-object v4, Landroid/graphics/Paint${'$'}Cap;->ROUND:Landroid/graphics/Paint${'$'}Cap;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
-                invoke-virtual {v3}, Landroid/widget/TextView;->getTextSize()F
-                move-result v4
-                const/high16 v5, 0x3d000000
-                mul-float/2addr v4, v5
-                float-to-int v4, v4
-                add-int/lit8 v4, v4, 0x2
-                const/4 v5, 0x2
-                invoke-virtual {v3, v4, v4, v5, v4}, Landroid/view/View;->setPadding(IIII)V
-                new-instance v4, Landroid/widget/LinearLayout${'$'}LayoutParams;
-                const/4 v5, -0x2
-                invoke-direct {v4, v5, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
-                const/4 v5, 0x0
-                iput v5, v4, Landroid/view/ViewGroup${'$'}LayoutParams;->width:I
-                const/high16 v5, 0x3f800000
-                iput v5, v4, Landroid/widget/LinearLayout${'$'}LayoutParams;->weight:F
-                invoke-virtual {v2, v3, v4}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
-
-                new-instance v3, Landroid/widget/TextView;
-                invoke-direct {v3, v1}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
-                const-string v4, ":"
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-                invoke-virtual {v3, v0}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
-                const/4 v4, 0x0
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
-                const/4 v4, 0x1
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setSingleLine(Z)V
-                const/high16 v5, 0x42b00000
-                invoke-virtual {v3, v4, v5}, Landroid/widget/TextView;->setTextSize(IF)V
-                const/16 v4, 0x11
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setGravity(I)V
-                invoke-virtual {v3}, Landroid/widget/TextView;->getTextSize()F
-                move-result v4
-                const/high16 v5, 0x3d000000
-                mul-float/2addr v4, v5
-                float-to-int v4, v4
-                add-int/lit8 v4, v4, 0x2
-                const/4 v5, 0x0
-                invoke-virtual {v3, v5, v4, v5, v4}, Landroid/view/View;->setPadding(IIII)V
-                new-instance v4, Landroid/widget/LinearLayout${'$'}LayoutParams;
-                const/4 v5, -0x2
-                invoke-direct {v4, v5, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
-                invoke-virtual {v2, v3, v4}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
-
-                new-instance v3, Landroid/widget/TextClock;
-                invoke-direct {v3, v1}, Landroid/widget/TextClock;-><init>(Landroid/content/Context;)V
-                const-string v4, "mm"
-                invoke-virtual {v3, v4}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
-                invoke-virtual {v3, v4}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
-                invoke-virtual {v3, v0}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
-                const/4 v4, 0x0
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
-                const/4 v4, 0x1
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setSingleLine(Z)V
-                const/high16 v5, 0x42b00000
-                invoke-virtual {v3, v4, v5}, Landroid/widget/TextView;->setTextSize(IF)V
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
+                const/high16 v4, 0x42b00000
+                invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
                 const/high16 v4, 0x3d000000
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
-                const/16 v4, 0x13
-                invoke-virtual {v3, v4}, Landroid/widget/TextView;->setGravity(I)V
-                invoke-virtual {v3}, Landroid/widget/TextView;->getTextSize()F
-                move-result v4
-                const/high16 v5, 0x3d500000
-                mul-float/2addr v4, v5
-                invoke-virtual {v3}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
-                move-result-object v5
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v3
                 sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
                 sget-object v4, Landroid/graphics/Paint${'$'}Join;->ROUND:Landroid/graphics/Paint${'$'}Join;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
                 sget-object v4, Landroid/graphics/Paint${'$'}Cap;->ROUND:Landroid/graphics/Paint${'$'}Cap;
-                invoke-virtual {v5, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
-                invoke-virtual {v3}, Landroid/widget/TextView;->getTextSize()F
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getTextSize()F
                 move-result v4
-                const/high16 v5, 0x3d000000
+                const/high16 v5, 0x3d800000
+                mul-float/2addr v4, v5
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+                float-to-int v3, v4
+                add-int/lit8 v3, v3, 0x2
+                const/high16 v5, 0x3f000000
                 mul-float/2addr v4, v5
                 float-to-int v4, v4
-                add-int/lit8 v4, v4, 0x2
-                const/4 v5, 0x2
-                invoke-virtual {v3, v4, v4, v5, v4}, Landroid/view/View;->setPadding(IIII)V
-                new-instance v4, Landroid/widget/LinearLayout${'$'}LayoutParams;
+                add-int/lit8 v4, v4, 0x1
+                invoke-virtual {v0, v3, v3, v4, v3}, Landroid/view/View;->setPadding(IIII)V
+                new-instance v3, Landroid/widget/LinearLayout${'$'}LayoutParams;
+                const/4 v4, 0x0
                 const/4 v5, -0x2
-                invoke-direct {v4, v5, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
-                const/4 v5, 0x0
-                iput v5, v4, Landroid/view/ViewGroup${'$'}LayoutParams;->width:I
-                const/high16 v5, 0x3f800000
-                iput v5, v4, Landroid/widget/LinearLayout${'$'}LayoutParams;->weight:F
-                invoke-virtual {v2, v3, v4}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+                invoke-direct {v3, v4, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
+                const/high16 v4, 0x3f800000
+                iput v4, v3, Landroid/widget/LinearLayout${'$'}LayoutParams;->weight:F
+                invoke-virtual {v2, v0, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+
+                # Child 1: Colon (":"), dead-center with ~5% lighter visual weight (0.05078f stroke)
+                new-instance v0, Landroid/widget/TextView;
+                invoke-direct {v0, v1}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+                const-string v3, ":"
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                const-string v3, "sans-serif-black"
+                const/4 v4, 0x0
+                invoke-static {v3, v4}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
+                move-result-object v3
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
+                const/4 v3, 0x1
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
+                const/16 v4, 0x11
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
+                const/high16 v4, 0x42b00000
+                invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
+                const/high16 v4, 0x3d000000
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v3
+                sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Join;->ROUND:Landroid/graphics/Paint${'$'}Join;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Cap;->ROUND:Landroid/graphics/Paint${'$'}Cap;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getTextSize()F
+                move-result v4
+                const/high16 v5, 0x3d500000
+                mul-float v5, v4, v5
+                invoke-virtual {v3, v5}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+                const/high16 v3, 0x3d800000
+                mul-float/2addr v4, v3
+                float-to-int v3, v4
+                add-int/lit8 v3, v3, 0x2
+                const/high16 v4, 0x3f000000
+                mul-float/2addr v5, v4
+                float-to-int v5, v5
+                add-int/lit8 v5, v5, 0x1
+                invoke-virtual {v0, v5, v3, v5, v3}, Landroid/view/View;->setPadding(IIII)V
+                add-int/lit8 v4, v3, -0x2
+                shr-int/lit8 v4, v4, 0x1
+                add-int/lit8 v4, v4, 0x1
+                add-int/2addr v4, v5
+                neg-int v4, v4
+                new-instance v3, Landroid/widget/LinearLayout${'$'}LayoutParams;
+                const/4 v5, -0x2
+                invoke-direct {v3, v5, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
+                iput v4, v3, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->leftMargin:I
+                iput v4, v3, Landroid/view/ViewGroup${'$'}MarginLayoutParams;->rightMargin:I
+                invoke-virtual {v2, v0, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+
+                # Child 2: Minutes ("mm"), left-aligned with weight 1
+                new-instance v0, Landroid/widget/TextClock;
+                invoke-direct {v0, v1}, Landroid/widget/TextClock;-><init>(Landroid/content/Context;)V
+                const-string v3, "mm"
+                invoke-virtual {v0, v3}, Landroid/widget/TextClock;->setFormat24Hour(Ljava/lang/CharSequence;)V
+                invoke-virtual {v0, v3}, Landroid/widget/TextClock;->setFormat12Hour(Ljava/lang/CharSequence;)V
+                const-string v3, "sans-serif-black"
+                const/4 v4, 0x0
+                invoke-static {v3, v4}, Landroid/graphics/Typeface;->create(Ljava/lang/String;I)Landroid/graphics/Typeface;
+                move-result-object v3
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;)V
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setIncludeFontPadding(Z)V
+                const/4 v3, 0x1
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setSingleLine(Z)V
+                const/16 v4, 0x13
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setGravity(I)V
+                const/high16 v4, 0x42b00000
+                invoke-virtual {v0, v3, v4}, Landroid/widget/TextView;->setTextSize(IF)V
+                const/high16 v4, 0x3d000000
+                invoke-virtual {v0, v4}, Landroid/widget/TextView;->setLetterSpacing(F)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v3
+                sget-object v4, Landroid/graphics/Paint${'$'}Style;->FILL_AND_STROKE:Landroid/graphics/Paint${'$'}Style;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint${'$'}Style;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Join;->ROUND:Landroid/graphics/Paint${'$'}Join;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeJoin(Landroid/graphics/Paint${'$'}Join;)V
+                sget-object v4, Landroid/graphics/Paint${'$'}Cap;->ROUND:Landroid/graphics/Paint${'$'}Cap;
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint${'$'}Cap;)V
+                invoke-virtual {v0}, Landroid/widget/TextView;->getTextSize()F
+                move-result v4
+                const/high16 v5, 0x3d800000
+                mul-float/2addr v4, v5
+                invoke-virtual {v3, v4}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+                float-to-int v3, v4
+                add-int/lit8 v3, v3, 0x2
+                const/high16 v5, 0x3f000000
+                mul-float/2addr v4, v5
+                float-to-int v4, v4
+                add-int/lit8 v4, v4, 0x1
+                invoke-virtual {v0, v4, v3, v3, v3}, Landroid/view/View;->setPadding(IIII)V
+                new-instance v3, Landroid/widget/LinearLayout${'$'}LayoutParams;
+                const/4 v4, 0x0
+                const/4 v5, -0x2
+                invoke-direct {v3, v4, v5}, Landroid/widget/LinearLayout${'$'}LayoutParams;-><init>(II)V
+                const/high16 v4, 0x3f800000
+                iput v4, v3, Landroid/widget/LinearLayout${'$'}LayoutParams;->weight:F
+                invoke-virtual {v2, v0, v3}, Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup${'$'}LayoutParams;)V
+
+                # Optically center ":" vertically against numeral ("0") glyph bounds
+                const/4 v3, 0x0
+                invoke-virtual {v2, v3}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+                move-result-object v0
+                check-cast v0, Landroid/widget/TextView;
+                invoke-virtual {v0}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v0
+                const-string v1, "0"
+                const/4 v4, 0x1
+                new-instance v5, Landroid/graphics/Rect;
+                invoke-direct {v5}, Landroid/graphics/Rect;-><init>()V
+                invoke-virtual {v0, v1, v3, v4, v5}, Landroid/graphics/Paint;->getTextBounds(Ljava/lang/String;IILandroid/graphics/Rect;)V
+                iget v0, v5, Landroid/graphics/Rect;->top:I
+                iget v1, v5, Landroid/graphics/Rect;->bottom:I
+                add-int/2addr v0, v1
+                int-to-float v0, v0
+                const/high16 v1, 0x3f000000
+                mul-float/2addr v0, v1
+                invoke-virtual {v2, v4}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+                move-result-object v1
+                invoke-virtual {v1, v0}, Landroid/view/View;->setTranslationY(F)V
+
+                check-cast v1, Landroid/widget/TextView;
+                invoke-virtual {v1}, Landroid/widget/TextView;->getPaint()Landroid/text/TextPaint;
+                move-result-object v0
+                const-string v1, ":"
+                invoke-virtual {v0, v1, v3, v4, v5}, Landroid/graphics/Paint;->getTextBounds(Ljava/lang/String;IILandroid/graphics/Rect;)V
+                iget v0, v5, Landroid/graphics/Rect;->top:I
+                iget v1, v5, Landroid/graphics/Rect;->bottom:I
+                add-int/2addr v0, v1
+                int-to-float v0, v0
+                const/high16 v1, 0x3f000000
+                mul-float/2addr v0, v1
+                invoke-virtual {v2, v4}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+                move-result-object v1
+                invoke-virtual {v1}, Landroid/view/View;->getTranslationY()F
+                move-result v3
+                sub-float/2addr v3, v0
+                invoke-virtual {v1, v3}, Landroid/view/View;->setTranslationY(F)V
                 goto :ntp_clock_sync_color
 
                 :ntp_clock_existing
                 check-cast v2, Landroid/view/ViewGroup;
 
                 :ntp_clock_sync_color
+                invoke-virtual {v2}, Landroid/view/View;->getContext()Landroid/content/Context;
+                move-result-object v1
                 invoke-virtual {v1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
                 move-result-object v3
                 invoke-virtual {v3}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
@@ -296,20 +368,24 @@ val ntpClockPatch = bytecodePatch(
                 const v3, -0x1000000
 
                 :ntp_clock_apply_color
-                const/4 v4, 0x0
+                invoke-virtual {v2}, Landroid/view/ViewGroup;->getChildCount()I
+                move-result v4
+                const/4 v5, 0x0
+
                 :ntp_clock_color_loop
-                const/4 v5, 0x3
-                if-ge v4, v5, :ntp_clock_done
-                invoke-virtual {v2, v4}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
-                move-result-object v5
-                if-eqz v5, :ntp_clock_color_next
-                check-cast v5, Landroid/widget/TextView;
-                invoke-virtual {v5}, Landroid/widget/TextView;->getCurrentTextColor()I
-                move-result v0
-                if-eq v0, v3, :ntp_clock_color_next
-                invoke-virtual {v5, v3}, Landroid/widget/TextView;->setTextColor(I)V
+                if-ge v5, v4, :ntp_clock_done
+                invoke-virtual {v2, v5}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+                move-result-object v0
+                instance-of v1, v0, Landroid/widget/TextView;
+                if-eqz v1, :ntp_clock_color_next
+                check-cast v0, Landroid/widget/TextView;
+                invoke-virtual {v0}, Landroid/widget/TextView;->getCurrentTextColor()I
+                move-result v1
+                if-eq v1, v3, :ntp_clock_color_next
+                invoke-virtual {v0, v3}, Landroid/widget/TextView;->setTextColor(I)V
+
                 :ntp_clock_color_next
-                add-int/lit8 v4, v4, 0x1
+                add-int/lit8 v5, v5, 0x1
                 goto :ntp_clock_color_loop
 
                 :ntp_clock_done
