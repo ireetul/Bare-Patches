@@ -1,3 +1,9 @@
+## [1.1.0-dev.51](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.50...v1.1.0-dev.51) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **bare:** Disable launch splash animation ([34abf8e](https://github.com/ireetul/Bare-Patches/commit/34abf8e0529ea9ecec4228ad775dfdf4f7e8f2d4))
+
 ## [1.1.0-dev.50](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.49...v1.1.0-dev.50) (2026-12-25)
 
 ### 🐛 Bug Fixes
