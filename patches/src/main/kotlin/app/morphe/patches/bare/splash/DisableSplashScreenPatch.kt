@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.nio.charset.StandardCharsets
 
@@ -26,9 +27,6 @@ private const val CHROME_TABBED_ACTIVITY_TYPE = "Lorg/chromium/chrome/browser/Ch
 private const val CHROME_TABBED_ACTIVITY_NAME = "org.chromium.chrome.browser.ChromeTabbedActivity"
 private const val STARTUP_PROGRESS_PREF = "Bare.StartupProgress"
 
-private const val EMPTY_SPLASH_ICON_NAME = "morphe_empty_splash_icon"
-private const val NO_SPLASH_THEME_NAME = "MorpheNoSplashTheme"
-
 private fun FieldReference.toSmali() = "$definingClass->$name:$type"
 
 private fun Element.getAndroidAttribute(name: String): String =
@@ -36,48 +34,61 @@ private fun Element.getAndroidAttribute(name: String): String =
         getAttributeNS(ANDROID_NAMESPACE, name)
     }
 
-private fun String.escapeXmlAttribute(): String =
-    replace("&", "&amp;")
-        .replace("\"", "&quot;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-
-private fun writeNewResourceFile(path: String, content: String) {
-    resourceFile(path, copy = false).apply {
-        parentFile?.mkdirs()
-        writeText(content, StandardCharsets.UTF_8)
+private fun upsertStyleItem(
+    doc: Document,
+    styleEl: Element,
+    attrName: String,
+    value: String,
+) {
+    val children = styleEl.childNodes
+    for (i in 0 until children.length) {
+        val node = children.item(i) as? Element ?: continue
+        if (node.tagName == "item" && node.getAttribute("name") == attrName) {
+            node.textContent = value
+            return
+        }
     }
+    val item = doc.createElement("item").apply {
+        setAttribute("name", attrName)
+        textContent = value
+    }
+    styleEl.appendChild(item)
 }
 
-private fun buildEmptySplashIconXml(): String = """
-    <?xml version="1.0" encoding="utf-8"?>
-    <vector xmlns:android="$ANDROID_NAMESPACE"
-        android:width="1dp"
-        android:height="1dp"
-        android:viewportWidth="1"
-        android:viewportHeight="1">
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M0,0h1v1h-1z" />
-    </vector>
-""".trimIndent() + "\n"
+private fun patchThemeStyleFile(relativePath: String, themeName: String): Boolean {
+    var patched = false
+    document(relativePath).use { stylesDoc ->
+        val styles = stylesDoc.getElementsByTagName("style")
+        val matches = (0 until styles.length)
+            .asSequence()
+            .map { styles.item(it) as Element }
+            .filter { it.getAttribute("name") == themeName }
+            .toList()
 
-private fun buildBaseWrapperStyleXml(parentTheme: String): String = """
-    <?xml version="1.0" encoding="utf-8"?>
-    <resources>
-        <style name="$NO_SPLASH_THEME_NAME" parent="${parentTheme.escapeXmlAttribute()}" />
-    </resources>
-""".trimIndent() + "\n"
+        if (matches.isEmpty()) return@use
+        if (matches.size > 1) {
+            throw PatchException(
+                "Ambiguous style name '$themeName' (${matches.size} matches in $relativePath).",
+            )
+        }
 
-private fun buildV31WrapperStyleXml(parentTheme: String): String = """
-    <?xml version="1.0" encoding="utf-8"?>
-    <resources>
-        <style name="$NO_SPLASH_THEME_NAME" parent="${parentTheme.escapeXmlAttribute()}">
-            <item name="android:windowSplashScreenAnimatedIcon">@drawable/$EMPTY_SPLASH_ICON_NAME</item>
-            <item name="android:windowSplashScreenAnimationDuration">0</item>
-        </style>
-    </resources>
-""".trimIndent() + "\n"
+        val targetStyle = matches.single()
+        upsertStyleItem(
+            stylesDoc,
+            targetStyle,
+            "android:windowSplashScreenAnimatedIcon",
+            "@android:color/transparent",
+        )
+        upsertStyleItem(
+            stylesDoc,
+            targetStyle,
+            "android:windowSplashScreenAnimationDuration",
+            "0",
+        )
+        patched = true
+    }
+    return patched
+}
 
 @Suppress("unused")
 val disableSplashScreenPatch = patch(
@@ -92,9 +103,9 @@ val disableSplashScreenPatch = patch(
     )
 
     execute {
-        // 1. Bytecode: Initialize Bare's startup-progress-done flag (Ljf1;->k = true)
-        //    at class load. This skips M1()'s 288dp leaf LayerDrawable, the Ljf1
-        //    startup overlay, and its 250ms–3000ms hold + fade-out delay.
+        // 1. Bytecode: Mark Bare's startup progress overlay as already completed
+        //    (Ljf1;->k = true) at class load. This skips M1()'s 288dp leaf
+        //    LayerDrawable, the Ljf1 progress overlay, and its 250ms–3000ms hold.
         val tabbedClass = classDefBy(CHROME_TABBED_ACTIVITY_TYPE)
         var startupDoneField: FieldReference? = null
 
@@ -142,21 +153,11 @@ val disableSplashScreenPatch = patch(
 
         val existingClinit = splashClass.methods.firstOrNull { it.name == "<clinit>" }
         if (existingClinit != null) {
-            val impl = existingClinit.implementation
-                ?: throw PatchException("${splashClass.type}-><clinit>()V has no implementation.")
-            if (impl.registerCount < 1) {
+            val regCount = existingClinit.implementation?.registerCount ?: 0
+            if (regCount < 1) {
                 throw PatchException("${splashClass.type}-><clinit>()V has no registers to initialize ${doneField.name}.")
             }
-
-            val returnIndices = impl.instructions.mapIndexedNotNull { idx, insn ->
-                if (insn.opcode == Opcode.RETURN_VOID) idx else null
-            }
-            if (returnIndices.isEmpty()) {
-                throw PatchException("No RETURN_VOID found in ${splashClass.type}-><clinit>()V.")
-            }
-            for (retIdx in returnIndices.asReversed()) {
-                existingClinit.addInstructions(retIdx, initSmali)
-            }
+            existingClinit.addInstructions(0, initSmali)
         } else {
             val clinitMethod = MutableMethod(
                 ImmutableMethod(
@@ -179,39 +180,50 @@ val disableSplashScreenPatch = patch(
             splashClass.methods.add(clinitMethod)
         }
 
-        // 2. Resources: Wrap ChromeTabbedActivity's theme with a 1x1 transparent
-        //    vector icon and 0ms duration on API 31+, preserving the inherited
-        //    DayNight background without touching obfuscated styles.xml.
-        document("AndroidManifest.xml").use { manifest ->
+        // 2. Resources: Resolve ChromeTabbedActivity's existing theme name and
+        //    patch it in place in res/values/styles.xml (plus any values-*
+        //    overrides) so no new public.xml entries are needed.
+        val themeRef = document("AndroidManifest.xml").use { manifest ->
             val activities = manifest.getElementsByTagName("activity")
-            val tabbedActivity = (0 until activities.length)
+            (0 until activities.length)
                 .asSequence()
                 .map { activities.item(it) as Element }
                 .firstOrNull { it.getAndroidAttribute("name") == CHROME_TABBED_ACTIVITY_NAME }
-                ?: throw PatchException("$CHROME_TABBED_ACTIVITY_NAME not found in AndroidManifest.xml.")
+                ?.getAndroidAttribute("theme")
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+        } ?: throw PatchException("Could not resolve android:theme for $CHROME_TABBED_ACTIVITY_NAME.")
 
-            val originalTheme = tabbedActivity.getAndroidAttribute("theme").trim()
-            if (originalTheme.isEmpty()) {
-                throw PatchException("$CHROME_TABBED_ACTIVITY_NAME has no android:theme attribute.")
+        if (themeRef.startsWith("@android:")) {
+            throw PatchException("Cannot patch framework theme '$themeRef' directly.")
+        }
+        val themeName = themeRef.substringAfter("style/", missingDelimiterValue = "").trim()
+        if (themeName.isEmpty()) {
+            throw PatchException("Unsupported android:theme format: '$themeRef'.")
+        }
+
+        var patchedCount = 0
+        if (patchThemeStyleFile("res/values/styles.xml", themeName)) {
+            patchedCount++
+        }
+
+        val resDir = resourceFile("res/values/styles.xml", copy = false).parentFile?.parentFile
+        val variantDirs = resDir?.listFiles()
+            .orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values-") }
+
+        val needle = "name=\"$themeName\""
+        for (dir in variantDirs) {
+            val stylesFile = dir.resolve("styles.xml")
+            if (!stylesFile.isFile) continue
+            if (!stylesFile.readText(StandardCharsets.UTF_8).contains(needle)) continue
+            if (patchThemeStyleFile("res/${dir.name}/styles.xml", themeName)) {
+                patchedCount++
             }
-            if (originalTheme == "@style/$NO_SPLASH_THEME_NAME") {
-                return@use
-            }
+        }
 
-            writeNewResourceFile(
-                "res/drawable/$EMPTY_SPLASH_ICON_NAME.xml",
-                buildEmptySplashIconXml(),
-            )
-            writeNewResourceFile(
-                "res/values/morphe_no_splash_styles.xml",
-                buildBaseWrapperStyleXml(originalTheme),
-            )
-            writeNewResourceFile(
-                "res/values-v31/morphe_no_splash_styles.xml",
-                buildV31WrapperStyleXml(originalTheme),
-            )
-
-            tabbedActivity.setAttribute("android:theme", "@style/$NO_SPLASH_THEME_NAME")
+        if (patchedCount == 0) {
+            throw PatchException("Theme style '$themeName' not found in res/values*/styles.xml.")
         }
     }
 }
