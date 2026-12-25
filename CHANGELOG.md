@@ -1,3 +1,9 @@
+## [1.1.0-dev.50](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.49...v1.1.0-dev.50) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* **bare:** Remove splash screen methods and add theme patching ([ef0ae5b](https://github.com/ireetul/Bare-Patches/commit/ef0ae5ba93a2c2c998753afa4ca2edaffa33d913))
+
 ## [1.1.0-dev.49](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.48...v1.1.0-dev.49) (2026-12-24)
 
 ### ✨ New Features
