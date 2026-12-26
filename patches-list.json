@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0-dev.51",
+  "version": "1.1.0-dev.52",
   "patches": [
     {
       "name": "AMOLED pure black with borders",
@@ -148,7 +148,7 @@
     },
     {
       "name": "Disable launch splash animation",
-      "description": "Removes the cold-start pulsing leaf veil, startup progress overlay, and splash icon while using Bare's light surface color in Light mode and pure black in Dark/AMOLED mode.",
+      "description": "Removes Bare's launch leaf overlays, startup progress screen, and splash icon while matching the opening backdrop to Bare's in-app theme (light surface in Light mode, pure black in Dark/AMOLED mode).",
       "default": true,
       "category": null,
       "compatiblePackages": [

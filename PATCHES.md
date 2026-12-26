@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0-dev.51** (`dev`) · **20 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0-dev.52** (`dev`) · **20 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -10,7 +10,7 @@
 |---|---|
 | **Always lock Incognito** | Requires screen-lock or biometric authentication even when opening a brand-new Incognito tab. Stays unlocked while Bare remains in the foreground and re-locks on app background or screen lock (requires Bare's 'Lock Incognito tabs' setting to be enabled). |
 | **Decouple Incognito screenshot blocking** | Separates 'Block screenshots in Incognito' from 'Lock Incognito tabs' so screenshot blocking stays independently toggleable and only activates when explicitly enabled. |
-| **Disable launch splash animation** | Removes the cold-start pulsing leaf veil, startup progress overlay, and splash icon while using Bare's light surface color in Light mode and pure black in Dark/AMOLED mode. |
+| **Disable launch splash animation** | Removes Bare's launch leaf overlays, startup progress screen, and splash icon while matching the opening backdrop to Bare's in-app theme (light surface in Light mode, pure black in Dark/AMOLED mode). |
 | **Disable pull-to-refresh** | Disables the pull-to-refresh overscroll gesture while keeping edge navigation gestures intact. |
 | **Fix Bare menu bottom bar backdrop** | Restores a solid backdrop behind the bottom address bar while the Bare menu is open. |
 | **Fix immersive status bar layout glitches** | Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area. |
