@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -23,8 +24,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -35,9 +39,15 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 private const val CHROME_TABBED_ACTIVITY_TYPE = "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
 private const val CHROME_TABBED_ACTIVITY_NAME = "org.chromium.chrome.browser.ChromeTabbedActivity"
+private const val NIGHT_MODE_UTILS_TYPE = "Lorg/chromium/chrome/browser/night_mode/NightModeUtils;"
 private const val STARTUP_PROGRESS_PREF = "Bare.StartupProgress"
 private const val CLEAR_ON_EXIT_VEIL_PREF = "Bare.ClearOnExit.VeilPending"
 private const val ANDROID_ID_CONTENT = 0x1020002
+private const val LEAF_OVERLAY_DP_BITS = 0x43100000 // 144.0f
+
+private const val SYNC_CONTEXT_FIELD = "morpheSplashContext"
+private const val SYNC_LAST_MODE_FIELD = "morpheLastNightMode"
+private const val SYNC_METHOD_NAME = "morpheSyncAppNightMode"
 
 private const val BASE_STYLES_PATH = "res/values/styles.xml"
 private const val NIGHT_STYLES_PATH = "res/values-night/styles.xml"
@@ -72,6 +82,30 @@ private fun Method.isVeilShowMethod(): Boolean {
         it is NarrowLiteralInstruction && it.narrowLiteral == ANDROID_ID_CONTENT
     }
     return hasContentId && insns.any { it.isLayoutInflateCall() }
+}
+
+private fun Method.isStartupLeafOverlayMethod(): Boolean {
+    if (!AccessFlags.STATIC.isSet(accessFlags)) return false
+    if (returnType != "Landroid/widget/FrameLayout;") return false
+    val params = parameterTypes.map(CharSequence::toString)
+    if (params.size != 3 ||
+        params[1] != "Landroid/graphics/drawable/Drawable;" ||
+        params[2] != "I"
+    ) {
+        return false
+    }
+    val insns = implementation?.instructions?.toList() ?: return false
+    val hasContentId = insns.any {
+        it is NarrowLiteralInstruction && it.narrowLiteral == ANDROID_ID_CONTENT
+    }
+    val hasLeafSize = insns.any {
+        it is NarrowLiteralInstruction && it.narrowLiteral == LEAF_OVERLAY_DP_BITS
+    }
+    val createsImageView = insns.any {
+        it.opcode == Opcode.NEW_INSTANCE &&
+            ((it as ReferenceInstruction).reference as? TypeReference)?.type == "Landroid/widget/ImageView;"
+    }
+    return hasContentId && hasLeafSize && createsImageView
 }
 
 private fun extractVeilLayoutId(method: Method): Int? {
@@ -187,7 +221,7 @@ private fun patchExistingStyleFile(
 @Suppress("unused")
 val disableSplashScreenPatch = patch(
     name = "Disable launch splash animation",
-    description = "Removes the cold-start pulsing leaf veil, startup progress overlay, and splash icon while using Bare's light surface color in Light mode and pure black in Dark/AMOLED mode.",
+    description = "Removes Bare's launch leaf overlays, startup progress screen, and splash icon while matching the opening backdrop to Bare's in-app theme (light surface in Light mode, pure black in Dark/AMOLED mode).",
 ) {
     compatibleWith(
         Compatibility(
@@ -197,9 +231,47 @@ val disableSplashScreenPatch = patch(
     )
 
     execute {
-        // 1. Bytecode: Suppress Bare's clear-on-exit startup veil (bare_clear_veil / Lj21;->b)
-        //    so the pulsing BareAnimatedLogoView never attaches on cold start, while allowing
-        //    background cleanup and VeilPending reset (Lj21;->a) to run normally.
+        // 1. Bytecode: Suppress Bare's 144dp startup & theme-switch leaf overlay (Li0h;->a)
+        //    so neither onStart()'s 1,500ms hold nor l0()'s recreate fade attaches a leaf.
+        val overlayMatches = mutableListOf<Pair<String, Method>>()
+        classDefForEach { classDef ->
+            val hasTimestampField = classDef.staticFields.any { it.type == "J" }
+            if (!hasTimestampField) return@classDefForEach
+
+            classDef.methods.forEach { method ->
+                if (method.isStartupLeafOverlayMethod()) {
+                    overlayMatches += classDef.type to method
+                }
+            }
+        }
+
+        if (overlayMatches.isEmpty()) {
+            throw PatchException("Could not resolve Bare 144dp startup leaf overlay method.")
+        }
+        if (overlayMatches.size > 1) {
+            throw PatchException(
+                "Ambiguous Bare 144dp startup leaf overlay method (${overlayMatches.size} matches).",
+            )
+        }
+
+        val (overlayClassType, overlayOriginal) = overlayMatches.single()
+        val baseActivityType = overlayOriginal.parameterTypes[0].toString()
+        val overlayClass = mutableClassDefBy(overlayClassType)
+        val overlayParams = overlayOriginal.parameterTypes.map(CharSequence::toString)
+        val overlayMethod = overlayClass.methods.single {
+            it.name == overlayOriginal.name &&
+                it.returnType == overlayOriginal.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == overlayParams
+        }
+        overlayMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent(),
+        )
+
+        // 2. Bytecode: Suppress Bare's clear-on-exit startup veil (bare_clear_veil / Lj21;->b).
         val veilMatches = mutableListOf<Pair<String, Method>>()
         classDefForEach { classDef ->
             val hasVeilPref = classDef.methods.any { method ->
@@ -237,9 +309,7 @@ val disableSplashScreenPatch = patch(
         }
         veilShowMethod.addInstructions(0, "return-void")
 
-        // 2. Bytecode: Mark Bare's startup progress overlay as already completed
-        //    (Ljf1;->k = true) at class load. This skips M1()'s black 0x7f0706d6
-        //    background, 288dp leaf LayerDrawable, progress overlay, and hold delay.
+        // 3. Bytecode: Mark Bare's startup progress overlay as already completed (Ljf1;->k = true).
         val tabbedClass = classDefBy(CHROME_TABBED_ACTIVITY_TYPE)
         var startupDoneField: FieldReference? = null
 
@@ -314,7 +384,158 @@ val disableSplashScreenPatch = patch(
             splashClass.methods.add(clinitMethod)
         }
 
-        // 3. Resources (Option B): Patch ChromeTabbedActivity's existing theme in place
+        // 4. Bytecode: Sync Android 12+ UiModeManager.setApplicationNightMode(...) to Bare's
+        //    in-app theme setting (0 = System, 1 = Light, 2 = Dark, 3 = Dark AMOLED) so the
+        //    opening backdrop follows Bare's theme rather than the phone's system theme.
+        val nightModeClass = mutableClassDefBy(NIGHT_MODE_UTILS_TYPE)
+
+        val setThemeMethod = nightModeClass.methods.singleOrNull {
+            it.name == "setThemeSetting" &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("I")
+        } ?: throw PatchException("Could not find NightModeUtils.setThemeSetting(I)V.")
+
+        val hasGetTheme = nightModeClass.methods.any {
+            it.name == "getThemeSetting" &&
+                it.returnType == "I" &&
+                it.parameterTypes.isEmpty()
+        }
+        if (!hasGetTheme) {
+            throw PatchException("Could not find NightModeUtils.getThemeSetting()I.")
+        }
+
+        nightModeClass.staticFields.add(
+            MutableField(
+                ImmutableField(
+                    NIGHT_MODE_UTILS_TYPE,
+                    SYNC_CONTEXT_FIELD,
+                    "Landroid/content/Context;",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    null,
+                    null,
+                    null,
+                ),
+            ),
+        )
+        nightModeClass.staticFields.add(
+            MutableField(
+                ImmutableField(
+                    NIGHT_MODE_UTILS_TYPE,
+                    SYNC_LAST_MODE_FIELD,
+                    "I",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    null,
+                    null,
+                    null,
+                ),
+            ),
+        )
+
+        val syncMethod = MutableMethod(
+            ImmutableMethod(
+                NIGHT_MODE_UTILS_TYPE,
+                SYNC_METHOD_NAME,
+                listOf(
+                    ImmutableMethodParameter("Landroid/content/Context;", null, null),
+                    ImmutableMethodParameter("I", null, null),
+                ),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    6,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        syncMethod.addInstructions(
+            0,
+            """
+                if-eqz p0, :use_cached_ctx
+                invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+                move-result-object v0
+                if-eqz v0, :store_ctx
+                move-object p0, v0
+
+                :store_ctx
+                sput-object p0, $NIGHT_MODE_UTILS_TYPE->$SYNC_CONTEXT_FIELD:Landroid/content/Context;
+                goto :have_ctx
+
+                :use_cached_ctx
+                sget-object p0, $NIGHT_MODE_UTILS_TYPE->$SYNC_CONTEXT_FIELD:Landroid/content/Context;
+                if-eqz p0, :done
+
+                :have_ctx
+                sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                const/16 v1, 0x1f
+                if-lt v0, v1, :done
+
+                const/4 v0, 0x0
+                const/4 v1, 0x1
+                if-ne p1, v1, :check_dark
+                const/4 v0, 0x1
+                goto :apply_mode
+
+                :check_dark
+                const/4 v1, 0x2
+                if-eq p1, v1, :set_yes
+                const/4 v1, 0x3
+                if-ne p1, v1, :apply_mode
+
+                :set_yes
+                const/4 v0, 0x2
+
+                :apply_mode
+                add-int/lit8 v1, v0, 0x1
+                sget v2, $NIGHT_MODE_UTILS_TYPE->$SYNC_LAST_MODE_FIELD:I
+                if-eq v2, v1, :done
+
+                const-string v2, "uimode"
+                invoke-virtual {p0, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v2
+                instance-of v3, v2, Landroid/app/UiModeManager;
+                if-eqz v3, :done
+                check-cast v2, Landroid/app/UiModeManager;
+                sput v1, $NIGHT_MODE_UTILS_TYPE->$SYNC_LAST_MODE_FIELD:I
+                invoke-virtual {v2, v0}, Landroid/app/UiModeManager;->setApplicationNightMode(I)V
+
+                :done
+                return-void
+            """.trimIndent(),
+        )
+        nightModeClass.methods.add(syncMethod)
+
+        setThemeMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                invoke-static {v0, p0}, $NIGHT_MODE_UTILS_TYPE->$SYNC_METHOD_NAME(Landroid/content/Context;I)V
+            """.trimIndent(),
+        )
+
+        val baseActivityClass = mutableClassDefBy(baseActivityType)
+        val onStartMethod = baseActivityClass.methods.singleOrNull {
+            it.name == "onStart" &&
+                it.returnType == "V" &&
+                it.parameterTypes.isEmpty()
+        } ?: throw PatchException("Could not find $baseActivityType->onStart()V.")
+
+        val onStartInsns = onStartMethod.implementation?.instructions?.toList()
+            ?: throw PatchException("$baseActivityType->onStart()V has no implementation.")
+        val insertIdx = if (onStartInsns.firstOrNull()?.opcode == Opcode.INVOKE_SUPER) 1 else 0
+        onStartMethod.addInstructions(
+            insertIdx,
+            """
+                invoke-static {}, $NIGHT_MODE_UTILS_TYPE->getThemeSetting()I
+                move-result v0
+                invoke-static {p0, v0}, $NIGHT_MODE_UTILS_TYPE->$SYNC_METHOD_NAME(Landroid/content/Context;I)V
+            """.trimIndent(),
+        )
+
+        // 5. Resources (Option B): Patch ChromeTabbedActivity's existing theme in place
         //    with Bare's light surface color (0x7f070041) for Light mode and pure black
         //    in res/values-night/styles.xml for Dark & Dark AMOLED, adding zero new public.xml IDs.
         val themeRef = document("AndroidManifest.xml").use { manifest ->
@@ -340,8 +561,6 @@ val disableSplashScreenPatch = patch(
             .map { it.replace('\\', '/') }
             .toSet()
 
-        // Dynamically resolve Bare's light surface color (0x7f070041) from the veil layout;
-        // fall back cleanly to #fff7f8fc if path-shrunk layout decoding uses a non-standard path.
         var lightBackdropColor = FALLBACK_LIGHT_BACKDROP_COLOR
         if (veilLayoutId != null) {
             val publicFile = resourceFile("res/values/public.xml", copy = false)
