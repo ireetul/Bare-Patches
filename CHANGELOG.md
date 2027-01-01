@@ -1,3 +1,9 @@
+## [1.1.0-dev.53](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.52...v1.1.0-dev.53) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **bare:** fixed address bar not hiding in bare player issue. ([96a4626](https://github.com/ireetul/Bare-Patches/commit/96a462692f001b4a7b1043472ab4f8a9ac22e8cd))
+
 ## [1.1.0-dev.52](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.51...v1.1.0-dev.52) (2026-12-26)
 
 ### 🐛 Bug Fixes
