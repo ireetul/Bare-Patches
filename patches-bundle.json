@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T05:35:28",
-  "description": "## [1.1.0-dev.52](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.51...v1.1.0-dev.52) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* **bare:** Disable launch splash animation and update theme handling ([9657376](https://github.com/ireetul/Bare-Patches/commit/9657376e5d0fc5bfea014735d9e04704b1a883a2))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.52/patches-1.1.0-dev.52.mpp",
+  "created_at": "2027-01-01T14:14:21",
+  "description": "## [1.1.0-dev.53](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.52...v1.1.0-dev.53) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* **bare:** fixed address bar not hiding in bare player issue. ([96a4626](https://github.com/ireetul/Bare-Patches/commit/96a462692f001b4a7b1043472ab4f8a9ac22e8cd))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.53/patches-1.1.0-dev.53.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.52"
+  "version": "1.1.0-dev.53"
 }
